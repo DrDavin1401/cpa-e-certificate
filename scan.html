@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Staff scanner · CPA</title>
+<meta name="theme-color" content="#0f1c57">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .res { border-radius:18px; padding:22px 16px; text-align:center; color:#fff; margin-top:14px; } .res.ok { background:#2f9e44; } .res.dup { background:#d9930d; } .res.bad { background:#c0392b; }
+  .res .big { font-size:64px; line-height:1; } .res h2 { color:#fff; font-size:24px; margin:6px 0 2px; } .res .nm { font-size:22px; font-weight:700; } .res .km { color:#fff; opacity:.95; font-size:20px; } .res .sm { opacity:.92; font-size:14px; margin-top:6px; }
+  video { width:100%; border-radius:14px; background:#000; max-height:46vh; object-fit:cover; margin-top:10px; }
+  .rec div { display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding:6px 0; font-size:14px; } .rec .x { color:var(--muted); }
+</style>
+</head>
+<body>
+<nav class="appbar">
+  <a class="brand" href="index.html"><img src="assets/icon-192.png" alt=""><span><b>CPA Conference</b><small>សមាគមគ្រូពេទ្យសួតកម្ពុជា</small></span></a>
+</nav>
+<div class="wrap">
+  <header class="phead">
+    <h1>Staff scanner<span class="km">ម៉ាស៊ីនស្កេនបុគ្គលិក</span></h1>
+    <div class="event" id="evline"></div>
+  </header>
+
+  <div class="card" id="setup" hidden>
+    <label for="key">Staff key<span class="km">លេខសម្ងាត់បុគ្គលិក</span></label>
+    <input type="password" id="key" autocomplete="off" placeholder="xxxx-xxxx-xxxx">
+    <button type="button" class="btn-main" id="enter">Start<small>ចាប់ផ្តើម</small></button>
+    <div id="smsg"></div>
+    <div class="hint">Or scan the staff setup QR from the organiser.<span class="km">ឬស្កេន QR សម្រាប់បុគ្គលិកពីអ្នករៀបចំ។</span></div>
+  </div>
+
+  <div id="app" hidden>
+    <div class="card">
+      <label for="ev">Session<span class="km">វគ្គ</span></label>
+      <select id="ev"></select>
+      <div id="out"></div>
+      <div class="hint" id="howto">Scan the next badge with your phone camera. It opens this page and checks the person in.<span class="km">ស្កេនប័ណ្ណបន្ទាប់ដោយកាមេរ៉ាទូរស័ព្ទ។ ទំព័រនេះនឹងបើក ហើយចុះឈ្មោះអ្នកនោះ។</span></div>
+      <button type="button" class="btn-main" id="cam" hidden>Scan with this page's camera<small>ស្កេនដោយកាមេរ៉ានៅក្នុងទំព័រនេះ</small></button>
+      <video id="vid" playsinline muted hidden></video>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>No badge? Find by name<span class="km">គ្មានប័ណ្ណ? ស្វែងរកតាមឈ្មោះ</span></h2>
+      <input type="search" id="q" placeholder="Name or ID · ឈ្មោះ ឬលេខ">
+      <div id="found"></div>
+    </div>
+    <div class="card rec" style="margin-top:12px"><h2>This phone, recent<span class="km">ថ្មីៗលើទូរស័ព្ទនេះ</span></h2><div id="recent"></div><button type="button" class="btn-sec small" id="forget" style="margin-top:12px;width:auto">Log out of the scanner</button></div>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="scan.js"></script>
+</body>
+</html>

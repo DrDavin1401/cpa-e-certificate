@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Conference check-in · CPA</title>
+<meta name="theme-color" content="#0f1c57">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="has-tabs">
+<nav class="appbar">
+  <a class="brand" href="index.html"><img src="assets/icon-192.png" alt=""><span><b>CPA Conference</b><small>សមាគមគ្រូពេទ្យសួតកម្ពុជា</small></span></a>
+  <div class="applinks">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</a>
+    <a href="program.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>Program</a>
+    <a class="on" href="checkin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><path d="m9 10 2 2 4-4"/></svg>Check in</a>
+  </div>
+</nav>
+<div class="wrap">
+  <header class="phead">
+    <h1>Conference check-in<span class="km">ការចុះឈ្មោះចូលរួមសន្និសីទ</span></h1>
+    <div class="event" id="evline"></div>
+  </header>
+
+  <div id="loading" class="card"><span class="spin"></span>Loading… <span class="km">កំពុងផ្ទុក…</span></div>
+  <div id="picker" class="card" hidden></div>
+
+  <div id="main" hidden>
+    <div class="tabs" id="tabs">
+      <button type="button" id="tabCi" class="on">Check in<small class="km" style="color:inherit">ចុះឈ្មោះចូលរួម</small></button>
+      <button type="button" id="tabCert">My certificate<small class="km" style="color:inherit">វិញ្ញាបនបត្រ</small></button>
+    </div>
+
+    <!-- CHECK IN -->
+    <section class="card" id="paneCi">
+      <div id="s1">
+        <label for="q">Your name<span class="km">ឈ្មោះរបស់អ្នក</span></label>
+        <div class="hint">Type your name in English or Khmer, for example “Sok Dara” or “សុខ ដារ៉ា”.<span class="km">វាយឈ្មោះរបស់អ្នកជាអក្សរឡាតាំង ឬខ្មែរ។</span></div>
+        <input type="search" id="q" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" placeholder="Name · ឈ្មោះ">
+        <button type="button" class="btn-main" id="find">Find me<small>ស្វែងរកឈ្មោះខ្ញុំ</small></button>
+        <div id="matches"></div>
+        <div id="s1msg"></div>
+        <button type="button" class="btn-sec" id="notListed" style="width:100%;margin-top:14px" hidden>I am not on the list<small>ខ្ញុំមិនមានឈ្មោះក្នុងបញ្ជី</small></button>
+      </div>
+
+      <div id="sw" hidden>
+        <h2>New name<span class="km">ឈ្មោះថ្មី</span></h2>
+        <div class="hint">The host will confirm your name before you can get a certificate.<span class="km">អ្នកគ្រប់គ្រងនឹងបញ្ជាក់ឈ្មោះរបស់អ្នក មុនពេលអ្នកអាចយកវិញ្ញាបនបត្របាន។</span></div>
+        <label for="wen">Full name in English<span class="km">ឈ្មោះពេញជាអក្សរឡាតាំង</span></label>
+        <input type="text" id="wen" autocomplete="name" autocapitalize="words" placeholder="e.g. Sok Dara">
+        <label for="wkm">Name in Khmer (if you can)<span class="km">ឈ្មោះជាអក្សរខ្មែរ (បើអាច)</span></label>
+        <input type="text" id="wkm" placeholder="ឈ្មោះ">
+        <label for="wph">Phone (optional)<span class="km">លេខទូរស័ព្ទ (មិនបង្ខំ)</span></label>
+        <input type="text" id="wph" inputmode="tel" autocomplete="tel" placeholder="012 345 678">
+        <div id="swmsg"></div>
+        <div class="btns"><button type="button" class="btn-sec" id="wback">Back<small>ត្រឡប់</small></button><button type="button" class="btn-main" id="wnext" style="margin-top:0">Next<small>បន្ទាប់</small></button></div>
+      </div>
+
+      <div id="s2" hidden>
+        <div class="who"><div id="who"></div><button type="button" class="btn-sec" id="change" style="padding:8px 12px;font-size:14px">Change<small>ប្តូរ</small></button></div>
+        <div class="loc" id="loc" hidden></div>
+        <div id="codeBox" hidden>
+          <label for="code">Code on the stage screen<span class="km">លេខកូដលើអេក្រង់ក្នុងសាល</span></label>
+          <input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="••••••" style="font-size:26px;letter-spacing:.25em;text-align:center">
+        </div>
+        <button type="button" class="btn-main" id="go">Check in<small>ចុះឈ្មោះចូលរួម</small></button>
+        <div id="s2msg"></div>
+      </div>
+
+      <div id="s3" hidden></div>
+    </section>
+
+    <!-- CERTIFICATE -->
+    <section class="card" id="paneCert" hidden>
+      <div id="c1">
+        <div id="cMe" hidden></div>
+        <div id="cFind">
+          <label for="cq">Your name<span class="km">ឈ្មោះរបស់អ្នក</span></label>
+          <div class="hint">You can get the certificate after you have checked in.<span class="km">អ្នកអាចយកវិញ្ញាបនបត្របាន បន្ទាប់ពីបានចុះឈ្មោះចូលរួមរួច។</span></div>
+          <input type="search" id="cq" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Name · ឈ្មោះ">
+          <button type="button" class="btn-main" id="cfind">Find me<small>ស្វែងរកឈ្មោះខ្ញុំ</small></button>
+          <div id="cmatches"></div>
+        </div>
+        <div id="cmsg"></div>
+      </div>
+      <div id="cOut" class="certbox" hidden></div>
+    </section>
+  </div>
+
+  <footer>Your location is used only for this check-in and is kept private by the organisers.<span class="km">ទីតាំងរបស់អ្នកត្រូវបានប្រើតែសម្រាប់ការចុះឈ្មោះនេះ ហើយអ្នករៀបចំរក្សាទុកជាឯកជន។</span></footer>
+</div>
+<canvas id="cv" hidden></canvas>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="cert.js"></script>
+<script src="checkin.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

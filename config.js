@@ -1,0 +1,3 @@
+/* Address of the Google web app that runs the backend (the "/exec" link from Deploy > Web app).
+   Leave empty until the backend is set up; then paste the link between the quotes. It is public on purpose: it holds no secret. */
+window.CPA_API = '';

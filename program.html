@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Program · CPA Conference</title>
+<meta name="theme-color" content="#0f1c57">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  .days { display:flex; gap:8px; overflow-x:auto; padding:2px 0 10px; }
+  .days button { white-space:nowrap; background:#eef2fa; color:var(--blue-d); padding:9px 14px; font-size:15px; width:auto; }
+  .days button.on { background:var(--blue); color:#fff; }
+  .days button small { display:block; font-size:12px; font-weight:500; opacity:.85; }
+  .item { border:1px solid var(--line); border-left:6px solid var(--blue); border-radius:14px; padding:12px 12px 10px; margin-top:10px; background:#fff; position:relative; }
+  .item.t-break, .item.t-meal { border-left-color:#c7a24a; background:#fffcf3; }
+  .item.t-ceremony { border-left-color:var(--gold); } .item.t-panel { border-left-color:#7a3fb0; } .item.t-workshop { border-left-color:#0f8b8d; } .item.t-other { border-left-color:#8a93a6; }
+  .item.now { box-shadow:0 0 0 3px rgba(47,158,68,.35); }
+  .item .tm { font-weight:700; color:var(--blue-d); font-size:15px; } .item .ti { font-weight:700; font-size:17px; margin:2px 40px 0 0; line-height:1.35; }
+  .mi { width:15px; height:15px; vertical-align:-2px; margin-right:5px; }
+  .item .meta { font-size:13.5px; color:var(--muted); margin-top:4px; } .item .meta a { color:var(--blue); font-weight:600; cursor:pointer; text-decoration:none; }
+  .item .desc { margin-top:8px; font-size:14.5px; display:none; } .item.open .desc { display:block; }
+  .star { position:absolute; top:6px; right:6px; width:44px; height:44px; border-radius:50%; background:#f4f7fd; color:#9aa5bd; font-size:26px; line-height:44px; padding:0; margin:0; }
+  .star.on { background:#fff4d6; color:#e0a800; }
+  .tag { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; background:#eef2fa; color:var(--blue-d); margin-right:6px; vertical-align:1px; }
+  .tag.now { background:#e3f6e8; color:#1c6b2c; } .tag.clash { background:#fde6e2; color:#8a2a1c; }
+  .spk { display:flex; gap:12px; align-items:center; border:1px solid var(--line); border-radius:14px; padding:10px; margin-top:10px; background:#fff; width:100%; text-align:left; color:var(--ink); font-weight:400; }
+  .spk img, .ph { width:64px; height:64px; border-radius:50%; object-fit:cover; background:#e8eefb; flex:0 0 64px; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--blue); font-size:22px; }
+  .spk b { font-size:16.5px; } .spk .km { margin:0; }
+  .back { background:#eef2fa; color:var(--blue-d); width:auto; padding:8px 14px; font-size:14px; margin:0 0 8px; }
+  .bio { font-size:15px; margin-top:8px; }
+</style>
+</head>
+<body class="has-tabs">
+<nav class="appbar">
+  <a class="brand" href="index.html"><img src="assets/icon-192.png" alt=""><span><b>CPA Conference</b><small>សមាគមគ្រូពេទ្យសួតកម្ពុជា</small></span></a>
+  <div class="applinks">
+    <a href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</a>
+    <a class="on" href="program.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>Program</a>
+    <a href="checkin.html" id="lnkCheckin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><path d="m9 10 2 2 4-4"/></svg>Check in</a>
+  </div>
+</nav>
+<div class="wrap">
+  <header class="phead">
+    <h1>Conference program<span class="km">កម្មវិធីសន្និសីទ</span></h1>
+  </header>
+
+  <div id="loading" class="card"><span class="spin"></span>Loading… <span class="km">កំពុងផ្ទុក…</span></div>
+  <div id="main" hidden>
+    <div class="tabs" style="grid-template-columns:repeat(3,1fr)">
+      <button type="button" id="tProg" class="on">Program<small class="km" style="color:inherit">កម្មវិធី</small></button>
+      <button type="button" id="tAgenda">My agenda<small class="km" style="color:inherit">កាលវិភាគខ្ញុំ</small></button>
+      <button type="button" id="tSpk">Speakers<small class="km" style="color:inherit">វាគ្មិន</small></button>
+    </div>
+
+    <section class="card" id="pProg">
+      <div class="days" id="days"></div>
+      <input type="search" id="q" placeholder="Search talks, rooms, speakers · ស្វែងរក">
+      <div id="list"></div>
+    </section>
+    <section class="card" id="pAgenda" hidden>
+      <h2>My agenda<span class="km">កាលវិភាគរបស់ខ្ញុំ</span></h2>
+      <div class="hint">Tap the star ☆ on a talk to add it here. It is saved on this phone only.<span class="km">ចុចផ្កាយ ☆ លើកម្មវិធី ដើម្បីបន្ថែមទីនេះ។ រក្សាទុកតែលើទូរស័ព្ទនេះប៉ុណ្ណោះ។</span></div>
+      <div id="agenda"></div>
+      <button type="button" class="btn-main" id="ics" hidden>Add to my calendar (.ics)<small>បន្ថែមទៅប្រតិទិន</small></button>
+    </section>
+    <section class="card" id="pSpk" hidden><div id="spkBox"></div></section>
+  </div>
+  <footer>Times are Phnom Penh time. The organisers may change the program.<span class="km">ម៉ោងតាមម៉ោងភ្នំពេញ។ អ្នករៀបចំអាចផ្លាស់ប្តូរកម្មវិធី។</span></footer>
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="program.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

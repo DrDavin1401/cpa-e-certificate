@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Conference admin · CPA</title>
+<meta name="theme-color" content="#0f1c57">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moulpali&family=Battambang:wght@400;700&display=swap">
+<style>
+  .wrap.wide { max-width:1040px; }
+  .top { display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap; margin-bottom:6px; }
+  .top h1 { font-size:22px; margin:0; text-align:left; }
+  .navtabs { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 14px; }
+  .navtabs button { background:#fff; border:1px solid var(--line); color:var(--blue-d); padding:8px 14px; font-size:14.5px; border-radius:999px; }
+  .navtabs button:hover { border-color:var(--blue); }
+  .navtabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px 14px; }
+  .row label { margin-top:8px; font-size:14px; }
+  .evcard { border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:12px; background:#fff; }
+  .evcard h3 { margin:0 0 2px; font-size:18px; } .evcard .sub { color:var(--muted); font-size:14px; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .acts button, .acts a.btn { padding:8px 12px; font-size:14px; width:auto; margin:0; }
+  .small { padding:6px 10px !important; font-size:13px !important; width:auto !important; margin:0 !important; }
+  table { border-collapse:collapse; width:100%; font-size:14px; } th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; } th { background:#f4f7fd; position:sticky; top:0; }
+  .tablebox { overflow:auto; max-height:62vh; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  .flag { font-size:12px; background:#fff4d6; color:#7a5a08; border-radius:6px; padding:1px 6px; margin-left:4px; white-space:nowrap; }
+  .bar2 { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; } .bar2 > * { width:auto; } .bar2 input, .bar2 select { width:auto; min-width:180px; font-size:15px; padding:9px 11px; }
+  .mini { font-size:13px; color:var(--muted); } code { background:#eef2fa; padding:1px 6px; border-radius:6px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:760px) { .grid2 { grid-template-columns:1fr; } }
+  textarea.t { min-height:60px; font-size:15px; }
+  h3.step { margin:22px 0 6px; font-size:16px; color:var(--navy); border-top:1px solid var(--line); padding-top:16px; } #cmBox > h3.step:first-child { border-top:0; padding-top:0; margin-top:6px; }
+  /* stage screen */
+  #stage { position:fixed; inset:0; z-index:50; background:radial-gradient(circle at 30% 20%,#2a3bc4 0%,#141f73 60%,#0b1247 100%); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2vh 3vw; text-align:center; }
+  #stage .ttl { font-size:clamp(18px,3vw,38px); font-weight:700; } #stage .ttl .km { color:#c9d6f7; font-size:.8em; }
+  #stage .body { display:flex; gap:4vw; align-items:center; justify-content:center; flex-wrap:wrap; margin:2vh 0; }
+  #stage .qrbox { background:#fff; padding:14px; border-radius:18px; } #stage canvas { display:block; width:min(34vh,34vw,420px); height:auto; }
+  #stage .codebox .lbl { font-size:clamp(16px,2.4vw,30px); color:#c9d6f7; } #stage .codebox .km { color:#c9d6f7; }
+  #stage .code { font-size:clamp(60px,13vw,190px); font-weight:800; letter-spacing:.06em; font-variant-numeric:tabular-nums; line-height:1.05; text-shadow:0 6px 30px rgba(0,0,0,.35); }
+  #stage .cd { width:min(560px,70vw); height:12px; background:rgba(255,255,255,.2); border-radius:12px; overflow:hidden; margin:10px auto 4px; } #stage .cd i { display:block; height:100%; background:#7ee0a0; width:100%; transition:width 1s linear; }
+  #stage .foot { font-size:clamp(14px,1.9vw,24px); color:#dfe7ff; max-width:1100px; } #stage .link { font-size:clamp(12px,1.4vw,18px); color:#9fb2f0; word-break:break-all; margin-top:6px; }
+  #stage .count { font-size:clamp(16px,2vw,26px); margin-top:1.5vh; color:#aee9c0; font-weight:700; }
+  #stage .state { display:inline-block; margin-top:6px; padding:6px 16px; border-radius:999px; background:#c0392b; font-weight:700; }
+  #stage .x { position:absolute; top:14px; right:18px; background:rgba(255,255,255,.15); color:#fff; width:auto; padding:8px 14px; font-size:15px; margin:0; }
+  /* poster and badges (print only) */
+  #poster, #badges { display:none; }
+  .bcard { box-sizing:border-box; width:96mm; height:68mm; border:.6mm solid #13235b; border-radius:3mm; padding:3.5mm; position:relative; overflow:hidden; background:#fff; color:#13235b; page-break-inside:avoid; break-inside:avoid; font-family:"Segoe UI","Khmer OS Battambang","Battambang","Noto Sans Khmer",sans-serif; }
+  .bcard .hd { display:flex; align-items:center; gap:2.5mm; border-bottom:.4mm solid #a9822c; padding-bottom:1.6mm; } .bcard .hd img { width:11mm; height:11mm; object-fit:contain; } .bcard .hd b { font-size:4.2mm; line-height:1.2; display:block; } .bcard .hd span { font-size:3.1mm; color:#3a4a8a; display:block; }
+  .bcard .nm { position:absolute; left:3.5mm; right:36mm; top:19mm; } .bcard .nm .k { font-family:"Khmer OS Muol Pali","Moulpali","Noto Serif Khmer",serif; font-size:5.6mm; line-height:1.5; } .bcard .nm .e { font-size:4.8mm; font-weight:700; margin-top:1.4mm; line-height:1.2; } .bcard .nm .i { font-size:3mm; color:#60687a; margin-top:2mm; }
+  .bcard .qr { position:absolute; right:3.5mm; bottom:3.5mm; width:30mm; text-align:center; } .bcard .qr svg { width:30mm; height:30mm; display:block; } .bcard .qr span { font-size:2.5mm; color:#3a4a8a; display:block; line-height:1.2; }
+  @page { size:A4; margin:8mm; }
+  #badges { grid-template-columns:96mm 96mm; grid-auto-rows:68mm; justify-content:center; }
+  @media print { body > * { display:none !important; } body.pp-poster > #poster { display:block !important; } body.pp-badges > #badges { display:grid !important; } #poster { text-align:center; padding:12mm; font-family:"Segoe UI","Khmer OS Battambang","Noto Sans Khmer",sans-serif; color:#13235b; }
+    #poster img.logo { width:110px; } #poster h1 { font-size:42px; margin:8px 0; color:#13235b; } #poster h2 { font-size:30px; margin:6px 0; } #poster .qr svg { width:420px; height:420px; border:6px solid #13235b; border-radius:16px; }
+    #poster .km { display:block; font-size:.85em; color:#3a4a8a; } #poster p { font-size:20px; margin:6px 0; } #poster .lnk { font-size:14px; word-break:break-all; color:#555; } }
+</style>
+</head>
+<body>
+<nav class="appbar">
+  <a class="brand" href="index.html"><img src="assets/icon-192.png" alt=""><span><b>CPA Conference</b><small>សមាគមគ្រូពេទ្យសួតកម្ពុជា</small></span></a>
+</nav>
+<div id="login" class="wrap" hidden>
+  <header><img src="assets/icon-192.png" alt="CPA"><h1>Conference admin<span class="km">ផ្ទាំងគ្រប់គ្រងសន្និសីទ</span></h1></header>
+  <div class="card">
+    <label for="key">Admin key<span class="km">លេខសម្ងាត់អ្នកគ្រប់គ្រង</span></label>
+    <input type="password" id="key" autocomplete="current-password" placeholder="xxxx-xxxx-xxxx">
+    <button type="button" class="btn-main" id="enter">Open<small>បើក</small></button>
+    <div id="lmsg"></div>
+    <div class="hint">The admin key is in your private setup file. Do not share it.</div>
+  </div>
+</div>
+
+<div id="app" class="wrap wide" hidden>
+  <div class="top"><h1>Conference admin</h1><div class="bar2" style="margin:0"><span class="mini" id="who"></span><button type="button" class="btn-sec small" id="sheet">Open Google Sheet</button><button type="button" class="btn-sec small" id="out">Log out</button></div></div>
+  <div class="navtabs" id="nav">
+    <button data-t="events" class="on">Sessions · វគ្គ</button><button data-t="stage">Stage screen · អេក្រង់</button><button data-t="att">Attendance · វត្តមាន</button><button data-t="program">Program · កម្មវិធី</button><button data-t="badges">Badges &amp; staff · ប័ណ្ណ</button><button data-t="certs">Certificates · វិញ្ញាបនបត្រ</button><button data-t="people">People · បញ្ជីឈ្មោះ</button><button data-t="help">Help · ជំនួយ</button>
+  </div>
+
+  <section id="p-events" class="card">
+    <div class="bar2"><h2 style="margin:0">Sessions<span class="km">វគ្គ (ថ្ងៃនីមួយៗ)</span></h2><button type="button" class="btn-main small" id="newEv" style="margin:0 0 0 auto !important">+ New session</button></div>
+    <div id="evlist"></div>
+    <form id="evform" hidden onsubmit="return false"></form>
+  </section>
+
+  <section id="p-stage" class="card" hidden>
+    <h2>Stage screen<span class="km">អេក្រង់នៅលើឆាក</span></h2>
+    <div class="hint">Show this on the projector. People scan the QR code, then type the big code. The code changes by itself.<span class="km">បញ្ចាំងអេក្រង់នេះ។ អ្នកចូលរួមស្កេនកូដ QR ហើយវាយលេខកូដធំ។ លេខកូដប្តូរដោយស្វ័យប្រវត្តិ។</span></div>
+    <div class="bar2"><select id="stSel"></select><button type="button" class="btn-main small" id="stGo" style="margin:0 !important">Start stage screen</button><button type="button" class="btn-sec small" id="stCopy">Copy check-in link</button><button type="button" class="btn-sec small" id="stPoster">Print QR poster</button></div>
+    <div id="stInfo"></div>
+  </section>
+
+  <section id="p-att" class="card" hidden>
+    <h2>Attendance<span class="km">វត្តមាន</span></h2>
+    <div class="bar2"><select id="atSel"></select><select id="atFil"><option value="">All</option><option value="ok">Checked in</option><option value="pending">Waiting for approval</option><option value="rejected">Rejected</option><option value="flag">Flagged</option></select><input type="search" id="atQ" placeholder="Search name…"><button type="button" class="btn-sec small" id="atRef">Refresh</button><button type="button" class="btn-sec small" id="atCsv">Download CSV</button></div>
+    <div id="atSum" class="mini"></div>
+    <div class="tablebox"><table><thead><tr><th>Time</th><th>Name</th><th>ID</th><th>Status</th><th>Distance</th><th>Notes</th><th></th></tr></thead><tbody id="atBody"></tbody></table></div>
+    <h3 style="margin:18px 0 4px;font-size:16px">Check someone in by hand<span class="km">ចុះឈ្មោះជំនួសដោយដៃ</span></h3>
+    <div class="bar2"><input type="search" id="mQ" placeholder="Type part of a name or ID…" style="min-width:260px"></div><div id="mList"></div>
+  </section>
+
+  <section id="p-program" class="card" hidden>
+    <h2>Program and speakers<span class="km">កម្មវិធី និងវាគ្មិន</span></h2>
+    <div class="hint">Everything here appears on the public <b>program page</b> (<code id="prLink"></code>) at once. Attendees star talks to build “My agenda”.<span class="km">អ្វីៗទាំងអស់នៅទីនេះបង្ហាញលើទំព័រកម្មវិធីភ្លាមៗ។</span></div>
+    <div class="bar2"><select id="prDay"></select><button type="button" class="btn-main small" id="prAdd" style="margin:0 !important">+ Add talk / break</button><button type="button" class="btn-sec small" id="prCopy">Copy program link</button></div>
+    <div class="tablebox" style="max-height:46vh"><table><thead><tr><th>Time</th><th>Title</th><th>Room</th><th>Speakers</th><th></th></tr></thead><tbody id="prBody"></tbody></table></div>
+    <div id="prMsg"></div>
+    <h3 style="margin:20px 0 6px;font-size:17px">Speakers<span class="km">វាគ្មិន</span></h3>
+    <div class="bar2"><button type="button" class="btn-main small" id="spAdd" style="margin:0 !important">+ Add speaker</button></div>
+    <div class="tablebox" style="max-height:36vh"><table><thead><tr><th>Name</th><th>Role</th><th>Talks</th><th></th></tr></thead><tbody id="spBody"></tbody></table></div>
+  </section>
+
+  <section id="p-badges" class="card" hidden>
+    <h2>Staff scanner<span class="km">កម្មវិធីស្កេនសម្រាប់បុគ្គលិក</span></h2>
+    <div class="hint">Door staff open the scanner page on their phone and scan each person's printed badge with the normal phone camera. The person is checked in at once (no code, no location). Helpers use the <b>staff key</b>, which can only check people in.<span class="km">បុគ្គលិកនៅមាត់ទ្វារស្កេនប័ណ្ណដោយកាមេរ៉ាទូរស័ព្ទ ហើយអ្នកចូលរួមត្រូវបានចុះឈ្មោះភ្លាមៗ។</span></div>
+    <div id="stfBox"></div>
+    <h2 style="margin-top:22px">Badges<span class="km">ប័ណ្ណឈ្មោះ</span></h2>
+    <div class="hint">One printed badge per person with a QR code. Print on A4 (8 badges per page), cut and put in lanyards.<span class="km">បោះពុម្ពប័ណ្ណម្នាក់មួយ មាន QR។ បោះពុម្ព A4 (៨ប័ណ្ណក្នុងមួយទំព័រ)។</span></div>
+    <div class="row"><div><label for="bTe">Badge title (English)</label><input type="text" id="bTe" value="8th Conference"></div><div><label for="bTk">Badge title (Khmer)</label><input type="text" id="bTk" value="សន្និសីទលើកទី៨"></div><div><label for="bFrom">From ID</label><input type="text" id="bFrom" inputmode="numeric" placeholder="001"></div><div><label for="bTo">To ID</label><input type="text" id="bTo" inputmode="numeric" placeholder="138"></div></div>
+    <div class="bar2"><input type="search" id="bQ" placeholder="Filter by name…"><button type="button" class="btn-main small" id="bPrint" style="margin:0 !important">Print badges</button><button type="button" class="btn-sec small" id="bOne">Print one test badge</button><span class="mini" id="bCount"></span></div>
+    <div id="bMsg"></div><div id="bPrev"></div>
+  </section>
+
+  <section id="p-certs" class="card" hidden>
+    <h2>E-certificate maker<span class="km">បង្កើតវិញ្ញាបនបត្រអេឡិចត្រូនិក</span></h2>
+    <div class="hint">Make certificates for any conference from a list of names. Nothing is uploaded: they are drawn in this browser and saved to this computer.<span class="km">បង្កើតវិញ្ញាបនបត្រពីបញ្ជីឈ្មោះ។ រក្សាទុកតែលើកុំព្យូទ័រនេះ។</span></div>
+    <div id="cmBox"></div>
+  </section>
+
+  <section id="p-people" class="card" hidden>
+    <h2>People list<span class="km">បញ្ជីឈ្មោះអ្នកចុះឈ្មោះ</span></h2>
+    <div class="hint" id="pInfo"></div>
+    <div class="grid2"><div>
+      <label>Import from a CSV file<span class="km">នាំចូលពីឯកសារ CSV</span></label>
+      <input type="file" id="pFile" accept=".csv,.txt">
+      <div class="hint">Columns: <code>ID, Khmer, EnglishList, EnglishPrinted</code> (the “_names used.csv” file). An optional <code>Dr</code> column with 0 hides “Dr.”. Importing <b>replaces</b> the whole list; check-ins already saved are not changed.</div>
+      <div id="pPrev"></div>
+    </div><div>
+      <label for="pSearch">Search the list<span class="km">ស្វែងរក</span></label>
+      <div class="bar2" style="margin-top:0"><input type="search" id="pSearch" placeholder="Name or ID…" style="flex:1"><button type="button" class="btn-main small" id="pAdd" style="margin:0 !important">+ Add person</button></div>
+      <div class="tablebox" style="max-height:420px;margin-top:8px"><table><thead><tr><th>ID</th><th>English</th><th>Khmer</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+    </div></div>
+  </section>
+
+  <section id="p-help" class="card" hidden>
+    <h2>How a conference day works<span class="km">របៀបដំណើរការនៅថ្ងៃសន្និសីទ</span></h2>
+    <ol>
+      <li><b>Before the day:</b> in <i>Sessions</i> make one session per day. Stand in the hall (near the stage) and press <i>Use my current location</i>, wait until the accuracy is under 20 m, then save. Radius 100 m = people must be inside or close to the hall.</li>
+      <li><b>On the day:</b> open <i>Stage screen</i> → <i>Start stage screen</i> on the projector. People scan the QR code with their phone camera, find their name, type the big code. Their location is checked on the server.</li>
+      <li><b>Walk-ins</b> (not on the list) type their name; they appear as “waiting for approval”. Approve them in <i>Attendance</i> and they can get a certificate.</li>
+      <li><b>If a phone fails</b> (no GPS, no internet): use <i>Check someone in by hand</i>.</li>
+      <li><b>After:</b> <i>Download CSV</i> for the points report. The Google Sheet has the same data (<i>Open Google Sheet</i>).</li>
+    </ol>
+    <h2 style="margin-top:20px">Program and My agenda<span class="km">កម្មវិធី និងកាលវិភាគខ្ញុំ</span></h2>
+    <ol>
+      <li>In <i>Program</i> add the speakers first, then the talks and breaks of each day (time, room, speakers, short description). You can change or delete anything later; the public program page shows the change at once.</li>
+      <li>Give attendees the <b>program page link</b> (button <i>Copy program link</i>) or put it on a poster. They tap ☆ to build <b>My agenda</b>, see overlaps, and can save it to their phone calendar.</li>
+    </ol>
+    <h2 style="margin-top:20px">E-certificate maker<span class="km">បង្កើតវិញ្ញាបនបត្រ</span></h2>
+    <ol>
+      <li>In <i>Certificates</i> choose the wording (or start from a session), check the two signatories, then paste names from Excel or take the People list or a session's check-ins.</li>
+      <li>Look through the preview, then <i>Download all (ZIP)</i>. To offer them on the home page by name search, the files must be uploaded to Drive and the name list updated.</li>
+    </ol>
+    <h2 style="margin-top:20px">Badges and door staff<span class="km">ប័ណ្ណ និងបុគ្គលិកមាត់ទ្វារ</span></h2>
+    <ol>
+      <li>In <i>Badges &amp; staff</i> print one badge per person (8 per A4 page). Each badge has its own QR code that cannot be guessed or copied for another person.</li>
+      <li>Give your helpers the <b>staff key</b> (or show the staff setup QR once). They open the scanner page, choose the session and scan badges with the phone camera. A green screen = checked in, amber = already in, red = not valid.</li>
+      <li>No badge? Staff search by name or ID in the scanner. Anything a staff member does can be changed or deleted in <i>Attendance</i>. <b>New staff key</b> stops the old key at once, for example after the conference.</li>
+      <li>The staff key can only check people in. It cannot open this admin page.</li>
+    </ol>
+    <div class="msg info">Phone GPS inside a concrete hall can be off by 20–60 m. The server accepts a small, capped allowance for a vague signal and marks those check-ins “borderline” so you can review them. A location can be faked by a determined person; the rotating code (only visible in the hall) is the second lock.</div>
+  </section>
+</div>
+
+<div id="stage" hidden></div>
+<div id="poster"></div>
+<div id="badges"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="qr.js"></script>
+<script src="cert.js"></script>
+<script src="zip.js"></script>
+<script src="certmaker.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
