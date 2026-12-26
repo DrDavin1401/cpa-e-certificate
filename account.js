@@ -12,6 +12,11 @@
     short: ['The new password needs at least 6 characters.', 'ពាក្យសម្ងាត់ថ្មីត្រូវមានយ៉ាងតិច ៦តួ។'],
     saved: ['Password changed.', 'បានប្តូរពាក្យសម្ងាត់។'],
     notchecked: ['You have not checked in for this session yet.', 'អ្នកមិនទាន់បានចុះឈ្មោះសម្រាប់វគ្គនេះទេ។'],
+    noperm: ['Your account may not set the check-in place. Ask the admin.', 'គណនីរបស់អ្នកមិនអាចកំណត់ទីតាំងបានទេ។ សូមសួរអ្នកគ្រប់គ្រង។'],
+    place: ['Tap the map or use your location first.', 'សូមចុចលើផែនទី ឬប្រើទីតាំងរបស់អ្នកជាមុន។'],
+    radius: ['Choose a distance from 30 to 500 metres.', 'សូមជ្រើសចម្ងាយពី ៣០ ដល់ ៥០០ ម៉ែត្រ។'],
+    noevent: ['That session can no longer be changed.', 'វគ្គនោះមិនអាចកែបានទៀតទេ។'],
+    placed: ['Place saved.', 'បានរក្សាទុកទីតាំង។'],
     nocert: ['There is no certificate for this session.', 'គ្មានវិញ្ញាបនបត្រសម្រាប់វគ្គនេះទេ។'],
     drawfail: ['The certificate could not be drawn on this phone. Try Chrome or Safari.', 'មិនអាចគូរវិញ្ញាបនបត្រលើទូរស័ព្ទនេះបានទេ។ សូមសាកល្បង Chrome ឬ Safari។'],
     net: ['No connection. Check your internet and try again.', 'គ្មានអ៊ីនធឺណិត។ សូមពិនិត្យ ហើយព្យាយាមម្តងទៀត។'],
@@ -22,7 +27,7 @@
   let token = CPA.store('cpa_session') || '', me = null;
 
   function view(which) { $('loading').hidden = which !== 'loading'; $('login').hidden = which !== 'login'; $('mine').hidden = which !== 'mine'; }
-  function forget() { token = ''; me = null; CPA.store('cpa_session', ''); CPA.store('cpa_user', ''); $('cOut').hidden = true; $('cOut').innerHTML = ''; say($('cmsg'), '', null); say($('pmsg'), '', null); }
+  function forget() { $('placeCard').hidden = true; pl = null; token = ''; me = null; CPA.store('cpa_session', ''); CPA.store('cpa_user', ''); $('cOut').hidden = true; $('cOut').innerHTML = ''; say($('cmsg'), '', null); say($('pmsg'), '', null); }
 
   function render(r) {
     me = r;
@@ -36,7 +41,48 @@
       (d.cert ? '<button type="button" class="btn-ok small" data-e="' + esc(d.e) + '" style="width:auto;margin:0">Certificate<small>វិញ្ញាបនបត្រ</small></button>' : '') + '</div>').join('') ||
       '<div class="hint">You have not checked in to a session yet.<span class="km">អ្នកមិនទាន់បានចុះឈ្មោះចូលរួមវគ្គណាមួយទេ។</span></div>';
     view('mine');
+    places(r);
   }
+
+  /* ---- check-in place: only for users the admin allows ---- */
+  let pl = null, MAP = null, mapWanted = false;
+  function places(r) {
+    $('placeCard').hidden = !r.canPlace;
+    if (!r.canPlace) return;
+    const keep = $('plEv').value;
+    $('plEv').innerHTML = (r.places || []).map(p => '<option value="' + esc(p.id) + '">' + esc((p.titleEn || p.id) + ' · ' + CPA.niceDate(p.date)) + '</option>').join('') || '<option value="">No session today or later · គ្មានវគ្គ</option>';
+    if ((r.places || []).some(p => p.id === keep)) $('plEv').value = keep;
+    $('plSave').disabled = !(r.places || []).length;
+    pick();
+    if (!mapWanted) { mapWanted = true; CPAMap.create($('plMap'), (lat, lng) => { if (!pl) return; pl.lat = lat.toFixed(6); pl.lng = lng.toFixed(6); draw(false); }).then(m => { MAP = m; if (!m) mapWanted = false; draw(true); }); }
+  }
+  function pick() { // load the chosen session into the form
+    const p = ((me && me.places) || []).filter(x => x.id === $('plEv').value)[0];
+    pl = p ? { e: p.id, lat: p.lat, lng: p.lng } : null;
+    $('plR').value = p && p.radius >= 30 ? Math.min(500, p.radius) : 100;
+    $('plHereMsg').textContent = p && !(p.lat && p.lng) ? 'No place set yet · មិនទាន់មានទីតាំង' : '';
+    draw(true);
+  }
+  function draw(move) { $('plRTxt').textContent = $('plR').value + ' m'; if (MAP) MAP.set(pl && pl.lat, pl && pl.lng, $('plR').value, move); }
+  $('plEv').onchange = () => { say($('plMsg'), '', null); pick(); };
+  $('plR').oninput = () => draw(false);
+  $('plHere').onclick = () => {
+    if (!pl) return; const b = $('plHere'), m = $('plHereMsg'); b.disabled = true; m.textContent = 'Locating… · កំពុងស្វែងរក…';
+    CPA.locate(x => { m.textContent = 'accuracy ±' + Math.round(x.acc) + ' m…'; }, 25000).then(x => {
+      b.disabled = false; pl.lat = x.lat.toFixed(6); pl.lng = x.lng.toFixed(6); draw(true);
+      m.textContent = x.acc <= 30 ? '✓ accuracy ±' + Math.round(x.acc) + ' m' : '⚠ only ±' + Math.round(x.acc) + ' m: go nearer a window or outside and press again.';
+    }).catch(e => { b.disabled = false; m.textContent = e && e.code === 'denied' ? 'Location is blocked. Allow it in the browser. · សូមអនុញ្ញាតទីតាំង' : 'Could not get your location. Tap the map instead. · សូមចុចលើផែនទី'; });
+  };
+  $('plSave').onclick = () => {
+    if (!pl || !pl.lat || !pl.lng) return say($('plMsg'), 'err', 'place');
+    $('plSave').disabled = true; say($('plMsg'), '', null);
+    CPA.api({ a: 'place-save', token, e: pl.e, lat: pl.lat, lng: pl.lng, radius: $('plR').value }).then(r => {
+      $('plSave').disabled = false;
+      if (r && r.error === 'auth') { forget(); view('login'); return say($('lmsg'), 'err', 'auth'); }
+      if (!r || !r.ok) return say($('plMsg'), 'err', r && r.error);
+      me.places = r.places; pick(); say($('plMsg'), 'ok', 'placed');
+    });
+  };
 
   function load() {
     if (!token) return view('login');

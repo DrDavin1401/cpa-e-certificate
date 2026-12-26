@@ -114,3 +114,9 @@ input.secret { -webkit-text-security: disc; }
 input.secret.shown { -webkit-text-security: none; }
 .showkey { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 10px 0 0; }
 .showkey input { width: auto; margin: 0; }
+
+/* check-in map (isolation keeps the map under the page bars) */
+.mapbox { height: 320px; margin: 10px 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 14px; text-align: center; }
+.mapbox.leaflet-container { display: block; }
+.mapbox.small { height: 240px; }
+.mapbox[hidden] { display: none; }

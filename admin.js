@@ -7,7 +7,7 @@
   const A = (a, body) => CPA.api(Object.assign({ a }, body || {}), KEY).then(r => { if (r && r.error === 'key') logout('Wrong admin key.'); return r; });
   const sameChars = s => String(s == null ? '' : s);
   const ERR = { key: 'Wrong admin key.', locked: 'Too many wrong tries. Wait 10 minutes.', noapi: 'The backend link is missing in config.js.', net: 'No connection to the backend. Check the internet and the link in config.js.',
-    id: 'The ID must be 2–20 letters, digits or dashes (a–z, 0–9, -).', date: 'Please choose the date.', place: 'The latitude/longitude are not valid.', hascheckins: 'This session already has check-ins, so it cannot be deleted. Set its mode to “off” instead.',
+    id: 'The ID must be 2–20 letters, digits or dashes (a–z, 0–9, -).', date: 'Please choose the date.', place: 'The latitude/longitude are not valid.', nologin: 'Make a login for this person first.', hascheckins: 'This session already has check-ins, so it cannot be deleted. Set its mode to “off” instead.',
     already: 'This person is already checked in for this session.', none: 'Not found.', empty: 'Nothing to import.', bad: 'Something went wrong.', slow: 'Too many requests. Wait a minute.', blocked: 'This person is blocked. Unblock them in the People tab first.',
     user: 'User name: 3–30 characters, using a–z, 0–9, dot, dash or _ (no spaces).', taken: 'That user name is already used by someone else.', short: 'The password needs at least 6 characters.' };
   const err = r => ERR[r && r.error] || ('Error: ' + ((r && (r.error || r.detail)) || 'unknown'));
@@ -114,7 +114,9 @@
     }
     return e;
   }
+  let MAP = null; // the map in the session form
   function form(e, dup) {
+    if (MAP) { MAP.remove(); MAP = null; }
     const isNew = !e || dup, v = isNew ? Object.assign(blank(), dup ? e : {}) : e;
     if (dup) { const n = EVS.length + 1; v.id = 'day' + n; v.titleEn = (e.titleEn || '').replace(/\d+\s*$/, '') + n; v.titleKm = (e.titleKm || '').replace(/[\u17E0-\u17E9\d]+\s*$/, '') + kd(n); v.state = ''; const dt = new Date(Date.parse(e.date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); v.date = dt; Object.assign(v, dateLines(dt)); v.date1Km = ''; v.note = ''; }
     const f = (k, label, type, extra) => '<div><label for="f_' + k + '">' + label + '</label><input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(sameChars(v[k])) + '" ' + (extra || '') + '></div>';
@@ -124,11 +126,13 @@
       f('id', 'ID (used in the link)', 'text', (isNew ? '' : 'readonly ') + 'maxlength="20" placeholder="day2"') + f('titleEn', 'Title (English)') + f('titleKm', 'Title (Khmer)') + f('date', 'Date', 'date') + f('start', 'Opens at', 'time') + f('end', 'Closes at', 'time') +
       sel('mode', 'Check-in mode', [['auto', 'Automatic (by date and times)'], ['on', 'Force open'], ['off', 'Force closed']]) + f('points', 'Points on the certificate (0 = no seal)', 'number', 'min="0" max="99"') +
       sel('cert', 'Certificate after check-in', [['1', 'Yes'], ['0', 'No']]) + sel('walkins', 'People not on the list', [['approve', 'Can check in; I approve them'], ['off', 'Not allowed']]) + '</div>' +
-      '<h3 style="margin:18px 0 0;font-size:17px">Place — the 100 m rule<span class="km">ទីតាំងសាល</span></h3>' +
+      '<h3 style="margin:18px 0 0;font-size:17px">Place and distance<span class="km">ទីតាំង និងចម្ងាយ</span></h3>' +
       '<div class="hint">Stand in the hall near the stage, press the button and wait until the accuracy is below 20 m. Or paste a map link / coordinates.</div>' +
       '<div class="row">' + f('lat', 'Latitude', 'text', 'inputmode="decimal" placeholder="11.556400"') + f('lng', 'Longitude', 'text', 'inputmode="decimal" placeholder="104.928200"') + f('radius', 'Allowed distance (metres)', 'number', 'min="0" max="2000"') + '</div>' +
       '<div class="bar2"><button type="button" class="btn-sec small" id="fHere">Use my current location</button><span class="mini" id="fHereMsg"></span></div>' +
       '<div class="bar2"><input type="text" id="f_map" placeholder="Paste a Google Maps / OpenStreetMap link, or “11.5564, 104.9282”" style="min-width:min(520px,100%);flex:1"><span class="mini" id="fMapMsg"></span></div>' +
+      '<div class="bar2"><label for="f_rr" style="margin:0">Distance</label><input type="range" id="f_rr" min="30" max="500" step="10" style="flex:1;min-width:180px;padding:0"><b id="fRadTxt"></b></div>' +
+      '<div id="fMapBox" class="mapbox"></div><div class="mini">Tap the map or drag the pin to the hall. · ចុចលើផែនទី ឬអូសម្ជុលទៅសាល។</div>' +
       '<div class="mini" id="fPlaceInfo"></div>' +
       '<h3 style="margin:18px 0 0;font-size:17px">Code on the stage screen<span class="km">លេខកូដលើអេក្រង់</span></h3><div class="row">' +
       sel('codeMode', 'Code type', [['rotating', 'Rotating (recommended)'], ['fixed', 'Fixed code'], ['none', 'No code (location only)']]) + f('rotateMin', 'Rotating: new code every (minutes)', 'number', 'min="1" max="60"') + f('fixedCode', 'Fixed code (digits, e.g. 4829)', 'text', 'inputmode="numeric" maxlength="12"') + '</div>' +
@@ -136,22 +140,29 @@
       TXTF.map(k => '<div><label for="f_' + k + '">' + TXTL[k] + '</label><textarea class="t" id="f_' + k + '"' + (k === 'date1Km' ? ' placeholder="' + esc(WORDING.date1Km) + '"' : '') + '>' + esc(sameChars(v[k])) + '</textarea></div>').join('') +
       '<div>' + '<label for="f_note">Private note (not shown to anyone)</label><input type="text" id="f_note" value="' + esc(sameChars(v.note)) + '"></div>' +
       '<div id="fmsg"></div><div class="bar2" style="margin-top:14px"><button type="button" class="btn-main" id="fSave" style="margin:0;width:auto">Save session</button><button type="button" class="btn-sec" id="fCancel">Cancel</button>' + (isNew ? '' : '<button type="button" class="btn-warn" id="fDel" style="margin-left:auto">Delete session</button>') + '</div>';
-    const upd = () => {
+    const upd = move => { // move: bring the map to the point (typed or found, not tapped)
       const m = $('f_codeMode').value; $('f_fixedCode').parentNode.hidden = m !== 'fixed'; $('f_rotateMin').parentNode.hidden = m !== 'rotating';
       const la = $('f_lat').value.trim(), lo = $('f_lng').value.trim(), r = parseFloat($('f_radius').value);
       $('fPlaceInfo').innerHTML = la && lo ? (r > 0 ? 'Rule ON: people must be within <b>' + esc(r) + ' m</b> of this point. <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + encodeURIComponent(la) + '&mlon=' + encodeURIComponent(lo) + '#map=18/' + encodeURIComponent(la) + '/' + encodeURIComponent(lo) + '">Check it on the map</a>' : 'Distance 0 = location rule OFF.') :
         '<b style="color:var(--red)">No place set: the location rule is OFF, anyone with the code can check in from anywhere.</b>';
+      if (r > 0) $('f_rr').value = r; $('fRadTxt').textContent = r > 0 ? r + ' m' : 'off';
+      if (MAP) MAP.set(la, lo, r, move === true);
     };
-    ['f_codeMode', 'f_lat', 'f_lng', 'f_radius'].forEach(id => $(id).addEventListener('input', upd)); upd();
+    ['f_codeMode', 'f_radius'].forEach(id => $(id).addEventListener('input', () => upd()));
+    ['f_lat', 'f_lng'].forEach(id => $(id).addEventListener('input', () => upd(true)));
+    $('f_rr').addEventListener('input', () => { $('f_radius').value = $('f_rr').value; upd(); });
+    upd();
+    const box = $('fMapBox');
+    CPAMap.create(box, (la, lo) => { $('f_lat').value = la.toFixed(6); $('f_lng').value = lo.toFixed(6); upd(); }).then(m => { if (!m) return; if (!box.isConnected) return m.remove(); MAP = m; upd(true); });
     $('fCancel').onclick = renderEvents;
     $('fHere').onclick = () => {
       $('fHere').disabled = true; $('fHereMsg').innerHTML = '<span class="spin"></span>Locating…';
       CPA.locate(b => { $('fHereMsg').innerHTML = '<span class="spin"></span>accuracy ±' + Math.round(b.acc) + ' m…'; }, 25000).then(b => {
-        $('f_lat').value = b.lat.toFixed(6); $('f_lng').value = b.lng.toFixed(6); upd(); $('fHere').disabled = false;
+        $('f_lat').value = b.lat.toFixed(6); $('f_lng').value = b.lng.toFixed(6); upd(true); $('fHere').disabled = false;
         $('fHereMsg').innerHTML = b.acc <= 20 ? '✓ accuracy ±' + Math.round(b.acc) + ' m — good' : '⚠ accuracy only ±' + Math.round(b.acc) + ' m. Go nearer a window or outside and press again.';
       }).catch(e => { $('fHere').disabled = false; $('fHereMsg').textContent = e && e.code === 'denied' ? 'Location is blocked for this page. Allow it in the browser.' : 'Could not get the location. Paste coordinates instead.'; });
     };
-    $('f_map').addEventListener('input', () => { const p = parseMap($('f_map').value); if (p) { $('f_lat').value = p[0]; $('f_lng').value = p[1]; $('fMapMsg').textContent = '✓ ' + p[0] + ', ' + p[1]; upd(); } else $('fMapMsg').textContent = $('f_map').value.trim() ? 'No coordinates found (short links like maps.app.goo.gl do not contain them).' : ''; });
+    $('f_map').addEventListener('input', () => { const p = parseMap($('f_map').value); if (p) { $('f_lat').value = p[0]; $('f_lng').value = p[1]; $('fMapMsg').textContent = '✓ ' + p[0] + ', ' + p[1]; upd(true); } else $('fMapMsg').textContent = $('f_map').value.trim() ? 'No coordinates found (short links like maps.app.goo.gl do not contain them).' : ''; });
     $('fWord').onclick = () => { Object.keys(WORDING).filter(k => k !== 'date1Km').forEach(k => $('f_' + k).value = WORDING[k]); fillDates(); };
     $('fDates').onclick = fillDates;
     function fillDates() { const d = dateLines($('f_date').value); $('f_date2Km').value = d.date2Km; $('f_dateEn').value = d.dateEn; }
@@ -321,7 +332,7 @@
     const l = all.slice(0, 300);
     $('pBody').innerHTML = l.map(p => {
       const n = came(p), w = waiting(p), att = (p.days || []).length ? '<button type="button" class="btn-sec small" data-a="info">' + (n ? '✓ ' + n + (n > 1 ? ' sessions' : ' session') : w ? 'waiting' : 'refused') + (n && w ? ' · ' + w + ' waiting' : '') + '</button>' : '<span class="mini">—</span>';
-      return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.id) + '</td><td>' + esc(p.printed || p.en) + (p.blocked ? ' <span class="flag">BLOCKED</span>' : '') + (isWalk(p) ? ' <span class="flag">walk-in</span>' : '') + (p.dr === '0' ? ' <span class="flag">no Dr.</span>' : '') + '<br><span class="mini">' + esc(p.km) + (p.user ? ' · 👤 ' + esc(p.user) : '') + '</span></td><td>' + att + '</td><td class="ctl">' +
+      return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.id) + '</td><td>' + esc(p.printed || p.en) + (p.blocked ? ' <span class="flag">BLOCKED</span>' : '') + (isWalk(p) ? ' <span class="flag">walk-in</span>' : '') + (p.dr === '0' ? ' <span class="flag">no Dr.</span>' : '') + '<br><span class="mini">' + esc(p.km) + (p.user ? ' · 👤 ' + esc(p.user) : '') + (p.place ? ' · can set the map' : '') + '</span></td><td>' + att + '</td><td class="ctl">' +
         '<button type="button" class="' + (p.user ? 'btn-sec' : 'btn-ok') + ' small" data-a="login">' + (p.user ? 'Login ✓' : '+ Login') + '</button> ' +
         (isWalk(p) ? '' : '<button type="button" class="btn-sec small" data-a="edit">Edit</button> ') +
         '<button type="button" class="' + (p.blocked ? 'btn-ok' : 'btn-sec') + ' small" data-a="block">' + (p.blocked ? 'Unblock' : 'Block') + '</button> <button type="button" class="btn-warn small" data-a="del">Delete</button></td></tr>';
@@ -348,20 +359,26 @@
     const d = modal('<h2>Login for ' + esc(p.printed || p.en) + '<span class="km">' + esc(p.km) + ' · ID ' + esc(p.id) + '</span></h2>' +
       field('al_user', 'User name', p.user, 'autocapitalize="none" spellcheck="false" placeholder="cpa' + esc(p.id.toLowerCase()) + '"') +
       field('al_pass', p.user ? 'New password (leave empty to keep the old one)' : 'Password (leave empty and one is made for you)', '', 'autocapitalize="none" spellcheck="false" autocomplete="off"') +
+      '<label class="showkey"><input type="checkbox" id="al_place"' + (p.place ? ' checked' : '') + '> Can set the check-in map (place and distance)</label>' +
       '<div id="al_msg"></div><div class="bar2"><button type="button" class="btn-main" id="al_ok" style="margin:0;width:auto">' + (p.user ? 'Save' : 'Create login') + '</button>' +
       (p.user ? '<button type="button" class="btn-sec" id="al_reset">Make a new password</button><button type="button" class="btn-warn" id="al_del">Remove login</button>' : '') +
       '<button type="button" class="btn-sec" id="al_no">Close</button></div>');
     $('al_no').onclick = () => d.remove();
     const save = reset => {
       $('al_ok').disabled = true;
+      const want = $('al_place').checked;
       A('admin-account-save', { id, user: $('al_user').value.trim(), pass: reset ? '' : $('al_pass').value.trim(), reset }).then(r => {
         $('al_ok').disabled = false;
         if (!r || !r.ok) return note($('al_msg'), 'err', esc(err(r)));
+        const shown = () => {
         loadPeople(); $('al_user').value = r.user; $('al_pass').value = ''; $('al_ok').textContent = 'Save';
         if (!r.pass) return note($('al_msg'), 'ok', 'Saved. The password did not change.');
         const text = 'CPA Conference\n' + signInUrl() + '\nUser name: ' + r.user + '\nPassword: ' + r.pass;
         $('al_msg').innerHTML = '<div class="msg ok">Give these to ' + esc(p.printed || p.en) + '. The password is shown <b>only now</b>.<br>User name: <b>' + esc(r.user) + '</b><br>Password: <b style="font-family:monospace;font-size:18px">' + esc(r.pass) + '</b></div><button type="button" class="btn-sec small" id="al_copy">Copy both</button>';
         $('al_copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('al_copy').textContent = 'Copied ✓'; }, () => { $('al_copy').textContent = 'Copy did not work; write them down'; });
+        };
+        if (want === !!p.place) return shown();
+        A('admin-account-place', { id, on: want }).then(q => { if (q && q.ok) p.place = want; shown(); if (!q || !q.ok) $('al_msg').insertAdjacentHTML('beforeend', '<div class="msg err">' + esc(err(q)) + '</div>'); });
       });
     };
     $('al_ok').onclick = () => save(false);

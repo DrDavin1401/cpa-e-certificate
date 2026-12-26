@@ -130,10 +130,29 @@
   };
   $('change').onclick = function () { goReq++; who = null; fix = null; $('go').disabled = false; $('loc').hidden = true; show($('s2msg'), 'info', null); step('s1'); };
 
+  /* ---- the participant's map: the hall circle, and where they are ---- */
+  var MAP = null, mapAsked = false;
+  function showMap() {
+    var on = !!(ev.hasPlace && ev.lat != null);
+    $('ckMap').hidden = !on; $('ckMapNote').hidden = !on;
+    if (!on) return;
+    if (MAP) { MAP.forgetYou(); MAP.refresh(); MAP.set(ev.lat, ev.lng, ev.radius, true); return; }
+    if (mapAsked) return; mapAsked = true;
+    CPAMap.create($('ckMap'), null).then(function (m) { MAP = m; if (!m) { mapAsked = false; $('ckMapNote').hidden = true; return; } m.set(ev.lat, ev.lng, ev.radius, true); if (fix) m.you(fix.lat, fix.lng, fix.acc); });
+  }
+  function metres(a, b, c, d) { var r = Math.PI / 180, x = Math.sin((c - a) * r / 2), y = Math.sin((d - b) * r / 2), h = x * x + Math.cos(a * r) * Math.cos(c * r) * y * y; return 2 * 6371000 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)); }
+  function whereLine(b) { // the same allowance the server uses for a vague signal
+    if (!ev.hasPlace || ev.lat == null) return '';
+    var d = Math.round(metres(b.lat, b.lng, ev.lat, ev.lng)), inside = d <= ev.radius + (b.acc > 30 ? Math.min(b.acc, 50) : 0);
+    return '<div style="font-weight:700;margin-top:4px;color:' + (inside ? 'var(--green, #1b7f3b)' : 'var(--red, #c0392b)') + '">' +
+      (inside ? bi('You are inside the circle (' + d + ' m)', 'អ្នកនៅក្នុងរង្វង់ (' + d + ' ម៉ែត្រ)') : bi('You are ' + d + ' m away. Come within ' + ev.radius + ' m.', 'អ្នកនៅឆ្ងាយ ' + d + ' ម៉ែត្រ។ សូមចូលក្នុងចម្ងាយ ' + ev.radius + ' ម៉ែត្រ។')) + '</div>';
+  }
+
   function enterStep2() {
     var p = who.person || { en: who.walk.en, km: who.walk.km, dr: true };
     $('who').innerHTML = nameHtml(p); $('code').value = ''; show($('s2msg'), 'info', null);
     $('go').disabled = false; step('s2');
+    showMap();
     if (ev.hasPlace && ev.state === 'open') startLocating();
     if (ev.state !== 'open') show($('s2msg'), ev.state === 'soon' ? 'info' : 'warn', ev.state === 'soon' ? 'soon' : 'closed', { t: ev.start });
   }
@@ -144,7 +163,8 @@
   function locUpdate(b) {
     fix = b;
     var ok = b.acc <= 50;
-    locHtml('<span class="spin"></span>' + bi('Your location: accuracy ±' + Math.round(b.acc) + ' m' + (ok ? ' — good' : ' — improving…'), 'ទីតាំង៖ ភាពត្រឹមត្រូវ ±' + Math.round(b.acc) + ' ម៉ែត្រ' + (ok ? ' — ល្អ' : ' — កំពុងកែលម្អ…')), b.acc);
+    locHtml('<span class="spin"></span>' + bi('Your location: accuracy ±' + Math.round(b.acc) + ' m' + (ok ? ' — good' : ' — improving…'), 'ទីតាំង៖ ភាពត្រឹមត្រូវ ±' + Math.round(b.acc) + ' ម៉ែត្រ' + (ok ? ' — ល្អ' : ' — កំពុងកែលម្អ…')) + whereLine(b), b.acc);
+    if (MAP) MAP.you(b.lat, b.lng, b.acc);
   }
   function startLocating() {
     if (locBusy) return; locBusy = true; locHtml('<span class="spin"></span>' + bi('Finding your location…', 'កំពុងស្វែងរកទីតាំងរបស់អ្នក…'), null);

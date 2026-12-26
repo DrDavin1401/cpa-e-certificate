@@ -49,6 +49,19 @@
         <button type="button" class="btn-sec" id="old">19 December certificate<small>វិញ្ញាបនបត្រ ១៩ ធ្នូ</small></button>
       </div>
     </section>
+    <section class="card" id="placeCard" hidden>
+      <h2>Check-in place<span class="km">ទីតាំងចុះឈ្មោះ</span></h2>
+      <div class="hint">Stand in the hall, press “Use where I am”, choose the distance, then save.<span class="km">ឈរក្នុងសាល ចុច “ទីតាំងរបស់ខ្ញុំ” ជ្រើសចម្ងាយ រួចរក្សាទុក។</span></div>
+      <label for="plEv">Session<span class="km">វគ្គ</span></label>
+      <select id="plEv"></select>
+      <button type="button" class="btn-sec" id="plHere" style="width:100%">Use where I am<small>ទីតាំងរបស់ខ្ញុំ</small></button>
+      <div class="hint" id="plHereMsg"></div>
+      <div id="plMap" class="mapbox"></div>
+      <label for="plR">Distance: <b id="plRTxt">100 m</b><span class="km">ចម្ងាយ</span></label>
+      <input type="range" id="plR" min="30" max="500" step="10" value="100" style="width:100%;padding:0">
+      <button type="button" class="btn-main" id="plSave">Save place<small>រក្សាទុកទីតាំង</small></button>
+      <div id="plMsg"></div>
+    </section>
     <section class="card">
       <h2>My sessions<span class="km">វគ្គរបស់ខ្ញុំ</span></h2>
       <div id="days"></div>
@@ -74,6 +87,7 @@
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script src="cert.js"></script>
+<script src="map.js"></script>
 <script src="account.js"></script>
 <script src="pwa.js"></script>
 </body>
