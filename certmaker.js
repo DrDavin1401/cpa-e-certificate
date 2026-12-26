@@ -128,7 +128,7 @@
     };
     if (src === 'paste') return done(parseNames($('cm_text').value, drAll));
     msg('info', 'Loading…');
-    if (src === 'people') return X.A('admin-people').then(r => { if (!r || !r.ok) return msg('err', esc(X.err(r))); done(r.people.map(p => ({ id: p.id, km: p.km, en: p.printed || p.en, dr: drAll && p.dr !== '0' }))); });
+    if (src === 'people') return X.A('admin-people').then(r => { if (!r || !r.ok) return msg('err', esc(X.err(r))); done(r.people.filter(p => !p.blocked).map(p => ({ id: p.id, km: p.km, en: p.printed || p.en, dr: drAll && p.dr !== '0' }))); });
     X.A('admin-checkins', { e: $('cm_ev').value }).then(r => {
       if (!r || !r.ok) return msg('err', esc(X.err(r)));
       const seen = {}, items = [];

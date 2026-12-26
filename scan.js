@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id), esc = CPA.esc, bi = CPA.bi;
   let KEY = CPA.store('cpa_staff_key') || '', EV = CPA.store('cpa_staff_ev') || '', EVS = [], busy = false;
   const MSG = { key: ['Wrong staff key.', 'លេខសម្ងាត់បុគ្គលិកមិនត្រឹមត្រូវ។'], locked: ['Too many wrong tries. Wait 10 minutes.', 'ខុសច្រើនដងពេក។ សូមរង់ចាំ ១០នាទី។'], badge: ['This badge is not valid.', 'ប័ណ្ណនេះមិនត្រឹមត្រូវទេ។'], person: ['Person not found.', 'រកមិនឃើញអ្នកនេះទេ។'],
-    rejected: ['This person was rejected by the organisers. Call the admin.', 'អ្នកនេះត្រូវបានអ្នករៀបចំបដិសេធ។ សូមហៅអ្នកគ្រប់គ្រង។'], noevent: ['Choose the session first.', 'សូមជ្រើសរើសវគ្គជាមុន។'], net: ['No connection. Check the internet.', 'គ្មានអ៊ីនធឺណិត។ សូមពិនិត្យ។'], noapi: ['The scanner is not set up yet.', 'ម៉ាស៊ីនស្កេនមិនទាន់រួចរាល់ទេ។'], bad: ['Something went wrong.', 'មានបញ្ហា។'] };
+    rejected: ['This person was rejected by the organisers. Call the admin.', 'អ្នកនេះត្រូវបានអ្នករៀបចំបដិសេធ។ សូមហៅអ្នកគ្រប់គ្រង។'], noevent: ['Choose the session first.', 'សូមជ្រើសរើសវគ្គជាមុន។'], blocked: ['This person is blocked by the organisers. Call the admin.', 'អ្នកនេះត្រូវបានអ្នករៀបចំរារាំង។ សូមហៅអ្នកគ្រប់គ្រង។'], net: ['No connection. Check the internet.', 'គ្មានអ៊ីនធឺណិត។ សូមពិនិត្យ។'], noapi: ['The scanner is not set up yet.', 'ម៉ាស៊ីនស្កេនមិនទាន់រួចរាល់ទេ។'], bad: ['Something went wrong.', 'មានបញ្ហា។'] };
   const msg = k => { const m = MSG[k] || MSG.bad; return bi(m[0], m[1]); };
   let ac = null;
   function beep(kind) {
@@ -59,7 +59,7 @@
     const q = $('q').value.trim(); if (q.length < 2) { $('found').innerHTML = ''; return; }
     api('staff-find', { e: EV, q }).then(r => {
       if (!r || !r.ok) { $('found').innerHTML = '<div class="msg err">' + msg(r && r.error) + '</div>'; return; }
-      $('found').innerHTML = r.matches.map(p => '<div class="who"><div><b>' + esc((p.dr === false ? '' : 'Dr. ') + p.en) + '</b><span class="km">' + esc(p.km) + ' · ' + esc(p.id) + '</span>' + (p.checked ? '<span class="chip ok" style="margin-top:4px">In at ' + esc(CPA.hm(p.checked)) + '</span>' : '') + '</div>' + (p.checked ? '' : '<button type="button" class="btn-ok small" data-pid="' + esc(p.id) + '" style="width:auto;margin:0">Check in</button>') + '</div>').join('') || '<div class="hint">No match.<span class="km">រកមិនឃើញ។</span></div>';
+      $('found').innerHTML = r.matches.map(p => '<div class="who"><div><b>' + esc((p.dr === false ? '' : 'Dr. ') + p.en) + '</b><span class="km">' + esc(p.km) + ' · ' + esc(p.id) + '</span>' + (p.checked ? '<span class="chip ok" style="margin-top:4px">In at ' + esc(CPA.hm(p.checked)) + '</span>' : '') + (p.blocked ? '<span class="chip" style="margin-top:4px">Blocked · បានរារាំង</span>' : '') + '</div>' + (p.checked || p.blocked ? '' : '<button type="button" class="btn-ok small" data-pid="' + esc(p.id) + '" style="width:auto;margin:0">Check in</button>') + '</div>').join('') || '<div class="hint">No match.<span class="km">រកមិនឃើញ។</span></div>';
     });
   }
   $('found').onclick = ev => { const b = ev.target.closest('button[data-pid]'); if (!b) return; scan({ pid: b.getAttribute('data-pid') }); setTimeout(find, 800); };

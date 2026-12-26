@@ -8,7 +8,8 @@
   const sameChars = s => String(s == null ? '' : s);
   const ERR = { key: 'Wrong admin key.', locked: 'Too many wrong tries. Wait 10 minutes.', noapi: 'The backend link is missing in config.js.', net: 'No connection to the backend. Check the internet and the link in config.js.',
     id: 'The ID must be 2–20 letters, digits or dashes (a–z, 0–9, -).', date: 'Please choose the date.', place: 'The latitude/longitude are not valid.', hascheckins: 'This session already has check-ins, so it cannot be deleted. Set its mode to “off” instead.',
-    already: 'This person is already checked in for this session.', none: 'Not found.', empty: 'Nothing to import.', bad: 'Something went wrong.', slow: 'Too many requests. Wait a minute.' };
+    already: 'This person is already checked in for this session.', none: 'Not found.', empty: 'Nothing to import.', bad: 'Something went wrong.', slow: 'Too many requests. Wait a minute.', blocked: 'This person is blocked. Unblock them in the People tab first.',
+    user: 'User name: 3–30 characters, using a–z, 0–9, dot, dash or _ (no spaces).', taken: 'That user name is already used by someone else.', short: 'The password needs at least 6 characters.' };
   const err = r => ERR[r && r.error] || ('Error: ' + ((r && (r.error || r.detail)) || 'unknown'));
   const note = (el, kind, html) => { el.innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ''; };
 
@@ -298,17 +299,94 @@
 
   /* ---------------- people ---------------- */
   let toImport = null;
+  let WALK = [];
+  const users = () => (PEOPLE || []).concat(WALK);
+  const isWalk = p => p.id.charAt(0) === 'W';
+  const came = p => (p.days || []).filter(d => d.status === 'ok').length;
+  const waiting = p => (p.days || []).filter(d => d.status === 'pending').length;
   function loadPeople() {
     return A('admin-people').then(r => {
       if (!r || !r.ok) { note($('pInfo'), 'err', esc(err(r))); return; }
-      PEOPLE = r.people; $('pInfo').innerHTML = '<div class="mini"><b>' + PEOPLE.length + '</b> people in the list.' + (PEOPLE.length ? '' : ' Import the “_names used.csv” file to fill it, or add people one by one.') + '</div>'; renderPeople();
+      PEOPLE = r.people; WALK = r.walkins || [];
+      const blocked = users().filter(p => p.blocked).length;
+      $('pInfo').innerHTML = '<div class="mini"><b>' + PEOPLE.length + '</b> people in the list · <b>' + WALK.length + '</b> walk-ins · <b>' + users().filter(came).length + '</b> attended · <b>' + blocked + '</b> blocked · <b>' + users().filter(p => p.user).length + '</b> with a login' +(PEOPLE.length ? '' : '. Import the “_names used.csv” file below, or add people one by one.') + '</div>'; renderPeople();
     });
   }
   function renderPeople() {
-    const q = $('pSearch').value.trim().toLowerCase(), l = (PEOPLE || []).filter(p => !q || (p.id + ' ' + p.en + ' ' + p.printed + ' ' + p.km).toLowerCase().includes(q)).slice(0, 150);
-    $('pBody').innerHTML = l.map(p => '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.id) + '</td><td>' + esc(p.printed || p.en) + (p.dr === '0' ? ' <span class="flag">no Dr.</span>' : '') + '</td><td>' + esc(p.km) + '</td><td style="white-space:nowrap"><button type="button" class="btn-sec small" data-a="edit">Edit</button> <button type="button" class="btn-warn small" data-a="del">Delete</button></td></tr>').join('') || '<tr><td colspan="4" class="mini">No one here.</td></tr>';
+    const q = $('pSearch').value.trim().toLowerCase(), show = $('pShow').value;
+    const all = users().filter(p => (!q || (p.id + ' ' + p.en + ' ' + p.printed + ' ' + p.km + ' ' + (p.user || '')).toLowerCase().includes(q)) &&
+      (show === 'all' || (show === 'in' && came(p)) || (show === 'out' && !came(p)) || (show === 'walk' && isWalk(p)) || (show === 'blocked' && p.blocked)));
+    all.sort((a, b) => (isWalk(a) - isWalk(b)) || a.id.localeCompare(b.id, 'en', { numeric: true })); // by ID, walk-ins last
+    const l = all.slice(0, 300);
+    $('pBody').innerHTML = l.map(p => {
+      const n = came(p), w = waiting(p), att = (p.days || []).length ? '<button type="button" class="btn-sec small" data-a="info">' + (n ? '✓ ' + n + (n > 1 ? ' sessions' : ' session') : w ? 'waiting' : 'refused') + (n && w ? ' · ' + w + ' waiting' : '') + '</button>' : '<span class="mini">—</span>';
+      return '<tr data-id="' + esc(p.id) + '"><td>' + esc(p.id) + '</td><td>' + esc(p.printed || p.en) + (p.blocked ? ' <span class="flag">BLOCKED</span>' : '') + (isWalk(p) ? ' <span class="flag">walk-in</span>' : '') + (p.dr === '0' ? ' <span class="flag">no Dr.</span>' : '') + '<br><span class="mini">' + esc(p.km) + (p.user ? ' · 👤 ' + esc(p.user) : '') + '</span></td><td>' + att + '</td><td class="ctl">' +
+        '<button type="button" class="' + (p.user ? 'btn-sec' : 'btn-ok') + ' small" data-a="login">' + (p.user ? 'Login ✓' : '+ Login') + '</button> ' +
+        (isWalk(p) ? '' : '<button type="button" class="btn-sec small" data-a="edit">Edit</button> ') +
+        '<button type="button" class="' + (p.blocked ? 'btn-ok' : 'btn-sec') + ' small" data-a="block">' + (p.blocked ? 'Unblock' : 'Block') + '</button> <button type="button" class="btn-warn small" data-a="del">Delete</button></td></tr>';
+    }).join('') + (all.length > l.length ? '<tr><td colspan="4" class="mini">Showing the first ' + l.length + ' of ' + all.length + '. Type a name or ID to find the others.</td></tr>' : '') || '<tr><td colspan="4" class="mini">No one here.</td></tr>';
   }
   $('pSearch').oninput = renderPeople;
+  $('pShow').onchange = renderPeople;
+  function historyDialog(id) { // every session this person was at, with approve / remove
+    const p = users().filter(x => x.id === id)[0]; if (!p) return;
+    const title = e => { const ev = EVS.filter(x => x.id === e)[0]; return ev ? (ev.titleEn || ev.id) : e; };
+    const d = modal('<h2>' + esc(p.printed || p.en) + '<span class="km">' + esc(p.km) + ' · ID ' + esc(p.id) + '</span></h2>' + ((p.days || []).map(x => '<div class="who" data-e="' + esc(x.e) + '"><div><b>' + esc(title(x.e)) + '</b><span class="km">' + esc(String(x.time).slice(0, 10)) + ' ' + esc(CPA.hm(x.time)) + ' · ' + esc(x.status === 'ok' ? 'checked in' : x.status === 'pending' ? 'waiting for approval' : 'refused') +
+      (x.distance !== '' ? ' · ' + esc(x.distance) + ' m' : '') + (x.flag ? ' · ' + esc(x.flag) : '') + (x.phone ? ' · ' + esc(x.phone) : '') + '</span></div>' + (x.status !== 'ok' && !p.blocked ? '<button type="button" class="btn-ok small" data-s="ok">Approve</button> ' : '') + '<button type="button" class="btn-warn small" data-s="delete">Remove</button></div>').join('') || '<div class="mini">No check-ins.</div>') + '<div id="ph_msg"></div><div class="bar2"><button type="button" class="btn-sec" id="ph_no">Close</button></div>');
+    $('ph_no').onclick = () => d.remove();
+    d.onclick = ev => {
+      const b = ev.target.closest('button[data-s]'); if (!b) return; const s = b.getAttribute('data-s');
+      if (s === 'delete' && !armed(b, 'Remove')) return;
+      b.disabled = true;
+      A('admin-status', { e: b.closest('[data-e]').getAttribute('data-e'), pid: id, status: s }).then(r => { if (r && r.ok) loadPeople().then(() => { d.remove(); historyDialog(id); loadEvents(); }); else { b.disabled = false; note($('ph_msg'), 'err', esc(err(r))); } });
+    };
+  }
+  const signInUrl = () => new URL('account.html', location.href).href.split('?')[0];
+  function loginDialog(id) { // make, rename, reset or remove one person's user name and password
+    const p = users().filter(x => x.id === id)[0]; if (!p) return;
+    const d = modal('<h2>Login for ' + esc(p.printed || p.en) + '<span class="km">' + esc(p.km) + ' · ID ' + esc(p.id) + '</span></h2>' +
+      field('al_user', 'User name', p.user, 'autocapitalize="none" spellcheck="false" placeholder="cpa' + esc(p.id.toLowerCase()) + '"') +
+      field('al_pass', p.user ? 'New password (leave empty to keep the old one)' : 'Password (leave empty and one is made for you)', '', 'autocapitalize="none" spellcheck="false" autocomplete="off"') +
+      '<div id="al_msg"></div><div class="bar2"><button type="button" class="btn-main" id="al_ok" style="margin:0;width:auto">' + (p.user ? 'Save' : 'Create login') + '</button>' +
+      (p.user ? '<button type="button" class="btn-sec" id="al_reset">Make a new password</button><button type="button" class="btn-warn" id="al_del">Remove login</button>' : '') +
+      '<button type="button" class="btn-sec" id="al_no">Close</button></div>');
+    $('al_no').onclick = () => d.remove();
+    const save = reset => {
+      $('al_ok').disabled = true;
+      A('admin-account-save', { id, user: $('al_user').value.trim(), pass: reset ? '' : $('al_pass').value.trim(), reset }).then(r => {
+        $('al_ok').disabled = false;
+        if (!r || !r.ok) return note($('al_msg'), 'err', esc(err(r)));
+        loadPeople(); $('al_user').value = r.user; $('al_pass').value = ''; $('al_ok').textContent = 'Save';
+        if (!r.pass) return note($('al_msg'), 'ok', 'Saved. The password did not change.');
+        const text = 'CPA Conference\n' + signInUrl() + '\nUser name: ' + r.user + '\nPassword: ' + r.pass;
+        $('al_msg').innerHTML = '<div class="msg ok">Give these to ' + esc(p.printed || p.en) + '. The password is shown <b>only now</b>.<br>User name: <b>' + esc(r.user) + '</b><br>Password: <b style="font-family:monospace;font-size:18px">' + esc(r.pass) + '</b></div><button type="button" class="btn-sec small" id="al_copy">Copy both</button>';
+        $('al_copy').onclick = () => navigator.clipboard.writeText(text).then(() => { $('al_copy').textContent = 'Copied ✓'; }, () => { $('al_copy').textContent = 'Copy did not work; write them down'; });
+      });
+    };
+    $('al_ok').onclick = () => save(false);
+    if (p.user) {
+      $('al_reset').onclick = () => { if (armed($('al_reset'), 'Make a new password')) { $('al_reset').textContent = 'Make a new password'; save(true); } };
+      $('al_del').onclick = () => { if (armed($('al_del'), 'Remove login')) A('admin-account-delete', { id }).then(r => { if (r && r.ok) { d.remove(); loadPeople(); } else note($('al_msg'), 'err', esc(err(r))); }); };
+    }
+  }
+  $('pMake').onclick = () => {
+    const b = $('pMake'); if (!armed(b, 'Create logins for everyone')) return;
+    b.textContent = 'Creating…'; b.disabled = true; note($('pLogins'), 'info', 'Creating logins. This can take a minute…');
+    A('admin-accounts-create').then(r => {
+      b.disabled = false; b.textContent = 'Create logins for everyone';
+      if (!r || !r.ok) return note($('pLogins'), 'err', esc(err(r)));
+      if (!r.made.length) return note($('pLogins'), 'info', 'Everyone on the list already has a login.');
+      const csv = '\ufeff' + [['ID', 'English name', 'Khmer name', 'User name', 'Password', 'Sign-in page']].concat(r.made.map(m => [m.id, m.en, m.km, m.user, m.pass, signInUrl()])).map(row => row.map(CPA.csvCell).join(',')).join('\r\n');
+      $('pLogins').innerHTML = '<div class="msg warn"><b>' + r.made.length + ' logins made.</b> Download the list <b>now</b>: passwords are shown only this once. Keep the file private and give each person only their own line.</div><button type="button" class="btn-main" id="pCsv" style="margin-bottom:8px">Download the logins (CSV for Excel)</button>';
+      $('pCsv').onclick = () => CPA.download('CPA logins (private).csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      loadPeople();
+    });
+  };
+  // first press asks “Sure?”, second press within a few seconds does it
+  function armed(b, label) {
+    if (b.getAttribute('data-armed') === '1') { b.removeAttribute('data-armed'); return true; }
+    b.setAttribute('data-armed', '1'); b.textContent = 'Sure?'; setTimeout(() => { if (b.getAttribute('data-armed') === '1') { b.removeAttribute('data-armed'); b.textContent = label; } }, 3500); return false;
+  }
   function personDialog(p) { // p = existing person, or null to add a new one
     const nextId = String(Math.max(0, ...(PEOPLE || []).map(x => parseInt(x.id, 10) || 0)) + 1).padStart(3, '0');
     const d = modal('<h2>' + (p ? 'Edit person' : 'Add a person') + '</h2>' + field('pe_id', 'ID (3 digits; cannot be changed later)', p ? p.id : nextId, (p ? 'readonly ' : '') + 'inputmode="numeric" maxlength="8"') + field('pe_km', 'Khmer name', p && p.km) + field('pe_en', 'English name (as in the list)', p && p.en) + field('pe_pr', 'English name as printed (e.g. FAMILY Given)', p && p.printed) +
@@ -318,15 +396,25 @@
   }
   $('pAdd').onclick = () => personDialog(null);
   $('pBody').onclick = ev => {
-    const b = ev.target.closest('button[data-a]'); if (!b) return; const id = b.closest('tr').getAttribute('data-id'), p = PEOPLE.filter(x => x.id === id)[0], a = b.getAttribute('data-a');
+    const b = ev.target.closest('button[data-a]'); if (!b) return; const id = b.closest('tr').getAttribute('data-id'), p = users().filter(x => x.id === id)[0], a = b.getAttribute('data-a');
     if (a === 'edit') return personDialog(p);
-    if (b.getAttribute('data-armed') !== '1') { b.setAttribute('data-armed', '1'); b.textContent = 'Sure?'; setTimeout(() => { b.removeAttribute('data-armed'); b.textContent = b.getAttribute('data-force') === '1' ? 'Delete anyway' : 'Delete'; }, 3500); return; }
-    b.removeAttribute('data-armed'); b.disabled = true;
+    if (a === 'info') return historyDialog(id);
+    if (a === 'login') return loginDialog(id);
+    note($('pMsg'), 'info', null);
+    if (a === 'block') {
+      if (!p.blocked && !armed(b, 'Block')) return;
+      b.disabled = true;
+      return A('admin-person-block', { id, blocked: !p.blocked }).then(r => { if (r && r.ok) return loadPeople(); b.disabled = false; note($('pMsg'), 'err', esc(err(r))); });
+    }
+    const label = b.getAttribute('data-force') === '1' ? 'Delete anyway' : 'Delete';
+    if (!armed(b, label)) return;
+    b.disabled = true;
     A('admin-person-delete', { id, force: b.getAttribute('data-force') === '1' }).then(r => {
       b.disabled = false;
       if (r && r.ok) return loadPeople();
-      if (r && r.error === 'hascheckins') { b.setAttribute('data-force', '1'); b.textContent = 'Delete anyway'; note($('pInfo'), 'warn', esc(p.printed || p.en) + ' already has ' + r.count + ' check-in(s). If you delete the person, they cannot get a certificate. Press “Delete anyway” twice to confirm.'); }
-      else note($('pInfo'), 'err', esc(err(r)));
+      b.textContent = label;
+      if (r && r.error === 'hascheckins') { b.setAttribute('data-force', '1'); b.textContent = 'Delete anyway'; note($('pMsg'), 'warn', esc(p.printed || p.en) + ' already has ' + r.count + ' check-in(s). If you delete the person, they cannot get a certificate. Press “Delete anyway” twice to confirm.'); }
+      else note($('pMsg'), 'err', esc(err(r)));
     });
   };
   function parseCsv(t) {

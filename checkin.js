@@ -31,6 +31,7 @@
     pending: ['Thank you. The host will confirm your name shortly, then you can get your certificate here.', 'សូមអរគុណ។ អ្នកគ្រប់គ្រងនឹងបញ្ជាក់ឈ្មោះរបស់អ្នកឆាប់ៗ បន្ទាប់មកអ្នកអាចយកវិញ្ញាបនបត្រនៅទីនេះ។'],
     already: ['You already checked in at {t}.', 'អ្នកបានចុះឈ្មោះរួចហើយនៅម៉ោង {t}។'],
     certwait: ['Your name is waiting for the host to confirm. Please try again later.', 'ឈ្មោះរបស់អ្នកកំពុងរង់ចាំអ្នកគ្រប់គ្រងបញ្ជាក់។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។'],
+    blocked: ['This name cannot check in or get a certificate. Please see the organisers.', 'ឈ្មោះនេះមិនអាចចុះឈ្មោះ ឬទទួលវិញ្ញាបនបត្របានទេ។ សូមទាក់ទងអ្នករៀបចំ។'],
     generic: ['Something went wrong. Please try again.', 'មានបញ្ហាអ្វីមួយ។ សូមព្យាយាមម្តងទៀត។'],
     drawfail: ['The certificate could not be drawn on this phone. Try another browser (Chrome or Safari).', 'មិនអាចគូរវិញ្ញាបនបត្រលើទូរស័ព្ទនេះបានទេ។ សូមសាកល្បងកម្មវិធីរុករកផ្សេង (Chrome ឬ Safari)។']
   };
@@ -76,8 +77,10 @@
     $('tabCert').hidden = !e.cert; if (!e.cert) $('tabs').style.gridTemplateColumns = '1fr';
     if (e.state === 'soon') show($('s1msg'), 'info', 'soon', { t: e.start });
     else if (e.state === 'closed') show($('s1msg'), 'warn', 'closed');
-    var mine = remembered(); if (mine && e.cert) renderMe(mine);
+    var mine = remembered(), user = signedIn(); if ((user || mine) && e.cert) renderMe(user || mine);
+    if (user && e.state === 'open') pickPerson(user); // signed in: straight to the code ("Change" picks someone else)
   }
+  function signedIn() { try { return CPA.store('cpa_session') ? JSON.parse(CPA.store('cpa_user') || 'null') : null; } catch (e) { return null; } }
 
   /* ---------- tabs ---------- */
   function tab(which) {

@@ -58,6 +58,7 @@
     <a class="on" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Home</a>
     <a href="program.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>Program</a>
     <a href="checkin.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><path d="m9 10 2 2 4-4"/></svg>Check in</a>
+    <a href="account.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Account</a>
   </div>
 </nav>
 
@@ -106,6 +107,11 @@
       <b>Check in<span class="km">ចុះឈ្មោះចូលរួម</span></b>
       <span class="d">At the venue: attendance and certificate</span>
     </a>
+    <a class="tile" href="account.html">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+      <b>My account<span class="km">គណនីរបស់ខ្ញុំ</span></b>
+      <span class="d">Sign in: your sessions and certificates</span>
+    </a>
   </div>
 
   <button type="button" class="btn-sec install" id="install" hidden>Install this app<small>ដំឡើងកម្មវិធីលើទូរស័ព្ទ</small></button>
@@ -125,6 +131,10 @@
   if (!window.CPA_API && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) document.body.classList.add('no-api');
 </script>
 <script src="ecert.js"></script>
+<script>
+  // "My account" hands a signed-in person's name over, so their certificate is looked up at once
+  try { var n = sessionStorage.getItem('cpa_lookup'); if (n) { sessionStorage.removeItem('cpa_lookup'); document.getElementById('name').value = n; document.getElementById('f').requestSubmit(); } } catch (e) { }
+</script>
 <script src="pwa.js"></script>
 </body>
 </html>

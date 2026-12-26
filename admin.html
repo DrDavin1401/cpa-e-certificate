@@ -71,7 +71,7 @@
     <input type="password" id="key" autocomplete="current-password" placeholder="xxxx-xxxx-xxxx">
     <button type="button" class="btn-main" id="enter">Open<small>បើក</small></button>
     <div id="lmsg"></div>
-    <div class="hint">The admin key is in your private setup file. Do not share it.</div>
+    <div class="hint">Your admin key is in your Apps Script project: Project Settings → Script properties → ADMINKEY. Do not share it.</div>
   </div>
 </div>
 
@@ -132,18 +132,22 @@
   </section>
 
   <section id="p-people" class="card" hidden>
-    <h2>People list<span class="km">បញ្ជីឈ្មោះអ្នកចុះឈ្មោះ</span></h2>
+    <h2>All users<span class="km">អ្នកប្រើប្រាស់ទាំងអស់</span></h2>
     <div class="hint" id="pInfo"></div>
-    <div class="grid2"><div>
-      <label>Import from a CSV file<span class="km">នាំចូលពីឯកសារ CSV</span></label>
-      <input type="file" id="pFile" accept=".csv,.txt">
-      <div class="hint">Columns: <code>ID, Khmer, EnglishList, EnglishPrinted</code> (the “_names used.csv” file). An optional <code>Dr</code> column with 0 hides “Dr.”. Importing <b>replaces</b> the whole list; check-ins already saved are not changed.</div>
-      <div id="pPrev"></div>
-    </div><div>
-      <label for="pSearch">Search the list<span class="km">ស្វែងរក</span></label>
-      <div class="bar2" style="margin-top:0"><input type="search" id="pSearch" placeholder="Name or ID…" style="flex:1"><button type="button" class="btn-main small" id="pAdd" style="margin:0 !important">+ Add person</button></div>
-      <div class="tablebox" style="max-height:420px;margin-top:8px"><table><thead><tr><th>ID</th><th>English</th><th>Khmer</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
-    </div></div>
+    <div class="bar2" style="margin-top:8px">
+      <input type="search" id="pSearch" placeholder="Name or ID… · ស្វែងរក" style="flex:1;min-width:180px">
+      <select id="pShow" aria-label="Show" style="width:auto"><option value="all">Everyone</option><option value="in">Attended</option><option value="out">Not attended yet</option><option value="walk">Walk-ins</option><option value="blocked">Blocked</option></select>
+      <button type="button" class="btn-main small" id="pAdd" style="margin:0 !important">+ Add person</button>
+      <button type="button" class="btn-sec small" id="pMake">Create logins for everyone</button>
+    </div>
+    <div id="pLogins"></div>
+    <div id="pMsg"></div>
+    <div class="tablebox" style="max-height:520px;margin-top:8px"><table><thead><tr><th>ID</th><th>Name</th><th>Attendance</th><th>Control</th></tr></thead><tbody id="pBody"></tbody></table></div>
+    <div class="hint">A <b>blocked</b> person cannot check in, is refused at the door and gets no certificate. You can unblock at any time.<span class="km">អ្នកដែលត្រូវបានរារាំង មិនអាចចុះឈ្មោះ ឬទទួលវិញ្ញាបនបត្របានទេ។ អាចដោះការរារាំងវិញបានគ្រប់ពេល។</span></div>
+    <h3 class="step">Import a list from a CSV file<span class="km">នាំចូលបញ្ជីពីឯកសារ CSV</span></h3>
+    <input type="file" id="pFile" accept=".csv,.txt">
+    <div class="hint">Columns: <code>ID, Khmer, EnglishList, EnglishPrinted</code> (the “_names used.csv” file). An optional <code>Dr</code> column with 0 hides “Dr.”. Importing <b>replaces</b> the whole list; check-ins and blocks already saved are kept.</div>
+    <div id="pPrev"></div>
   </section>
 
   <section id="p-help" class="card" hidden>
