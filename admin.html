@@ -68,7 +68,8 @@
   <header><img src="assets/icon-192.png" alt="CPA"><h1>Conference admin<span class="km">ផ្ទាំងគ្រប់គ្រងសន្និសីទ</span></h1></header>
   <div class="card">
     <label for="key">Admin key<span class="km">លេខសម្ងាត់អ្នកគ្រប់គ្រង</span></label>
-    <input type="password" id="key" autocomplete="current-password" placeholder="xxxx-xxxx-xxxx">
+    <input type="text" id="key" class="secret" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx">
+    <label class="showkey"><input type="checkbox" id="keyShow"> Show what is in the box · បង្ហាញលេខ</label>
     <button type="button" class="btn-main" id="enter">Open<small>បើក</small></button>
     <div id="lmsg"></div>
     <div class="hint">Your admin key is in your Apps Script project: Project Settings → Script properties → ADMINKEY. Do not share it.</div>

@@ -108,3 +108,9 @@ button small, a.btn small { display:block; font-weight:500; font-size:12.5px; op
 /* People tab: the control buttons stack on a phone */
 .ctl { white-space: nowrap; }
 @media (max-width: 640px) { .ctl { white-space: normal; min-width: 92px; } .ctl button { margin: 2px 0; } #p-people td, #p-people th { padding-left: 6px; padding-right: 6px; } }
+
+/* key boxes: hidden like a password, but the browser does not fill in a saved one */
+input.secret { -webkit-text-security: disc; }
+input.secret.shown { -webkit-text-security: none; }
+.showkey { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 10px 0 0; }
+.showkey input { width: auto; margin: 0; }

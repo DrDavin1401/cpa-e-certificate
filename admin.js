@@ -18,6 +18,7 @@
   function logout(msgText) { KEY = ''; try { sessionStorage.removeItem('cpa_admin'); } catch (e) { } closeStage(); showLogin(msgText); }
   $('enter').onclick = () => { KEY = $('key').value.trim(); if (!KEY) return; $('enter').disabled = true; A('admin-ping').then(r => { $('enter').disabled = false; if (r && r.ok) { try { sessionStorage.setItem('cpa_admin', KEY); } catch (e) { } $('key').value = ''; start(r); } else if (!r || r.error !== 'key') { KEY = ''; note($('lmsg'), 'err', esc(err(r))); } }); };
   $('key').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
+  $('keyShow').onchange = () => $('key').classList.toggle('shown', $('keyShow').checked);
   $('out').onclick = () => logout('');
   function boot() {
     if (!CPA.API) { $('login').hidden = false; note($('lmsg'), 'err', esc(ERR.noapi)); return; }

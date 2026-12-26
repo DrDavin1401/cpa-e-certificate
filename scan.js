@@ -33,6 +33,7 @@
   $('ev').onchange = () => { EV = $('ev').value; CPA.store('cpa_staff_ev', EV); };
   $('enter').onclick = () => { KEY = $('key').value.trim(); if (!KEY) return; CPA.store('cpa_staff_key', KEY); start(); };
   $('key').addEventListener('keydown', e => { if (e.key === 'Enter') $('enter').click(); });
+  $('keyShow').onchange = () => $('key').classList.toggle('shown', $('keyShow').checked);
   $('forget').onclick = () => { KEY = ''; CPA.store('cpa_staff_key', ''); stopCam(); show(); };
 
   function card(kind, big, title, r) {

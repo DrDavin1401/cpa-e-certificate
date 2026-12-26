@@ -30,7 +30,8 @@
 
   <div class="card" id="setup" hidden>
     <label for="key">Staff key<span class="km">លេខសម្ងាត់បុគ្គលិក</span></label>
-    <input type="password" id="key" autocomplete="off" placeholder="xxxx-xxxx-xxxx">
+    <input type="text" id="key" class="secret" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx">
+    <label class="showkey"><input type="checkbox" id="keyShow"> Show what is in the box · បង្ហាញលេខ</label>
     <button type="button" class="btn-main" id="enter">Start<small>ចាប់ផ្តើម</small></button>
     <div id="smsg"></div>
     <div class="hint">Or scan the staff setup QR from the organiser.<span class="km">ឬស្កេន QR សម្រាប់បុគ្គលិកពីអ្នករៀបចំ។</span></div>
