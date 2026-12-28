@@ -44,7 +44,7 @@
 
   /* ---------- start ---------- */
   function init() {
-    CPA.api({ a: 'events' }).then(function (r) {
+    CPA.api({ a: 'events', e: (CPA.q.get('e') || '').toLowerCase() }).then(function (r) {
       $('loading').hidden = true;
       if (!r || !r.ok) { $('picker').hidden = false; $('picker').innerHTML = '<div class="msg err">' + msg(r && r.error === 'noapi' ? 'noapi' : 'net') + '</div><button class="btn-main" id="retry">Try again<small>ព្យាយាមម្តងទៀត</small></button>'; $('retry').onclick = function () { location.reload(); }; return; }
       events = r.events || [];
@@ -75,10 +75,13 @@
     $('codeBox').hidden = !e.needsCode;
     $('notListed').hidden = !e.walkins;
     $('tabCert').hidden = !e.cert; if (!e.cert) $('tabs').style.gridTemplateColumns = '1fr';
+    if (e.own) { // an organiser's event: everyone types their own name
+      step('sw'); $('wback').hidden = true; $('swTitle').hidden = true; $('swHint').hidden = true; $('swOwn').hidden = false;
+    }
     if (e.state === 'soon') show($('s1msg'), 'info', 'soon', { t: e.start });
     else if (e.state === 'closed') show($('s1msg'), 'warn', 'closed');
     var mine = remembered(), user = signedIn(); if ((user || mine) && e.cert) renderMe(user || mine);
-    if (user && e.state === 'open') pickPerson(user); // signed in: straight to the code ("Change" picks someone else)
+    if (user && e.state === 'open' && !e.own) pickPerson(user); // signed in: straight to the code ("Change" picks someone else)
   }
   function signedIn() { try { return CPA.store('cpa_session') ? JSON.parse(CPA.store('cpa_user') || 'null') : null; } catch (e) { return null; } }
 
@@ -93,7 +96,7 @@
   /* ---------- finding a name ---------- */
   function remembered() { try { return JSON.parse(CPA.store('cpa_me_' + ev.id) || 'null'); } catch (e) { return null; } }
   function remember(p) { CPA.store('cpa_me_' + ev.id, JSON.stringify({ id: p.id, km: p.km, en: p.en, dr: p.dr })); }
-  function nameHtml(p) { return '<b>' + esc((p.dr === false ? '' : 'Dr. ') + (p.en || '')) + '</b>' + (p.km ? '<span class="km">' + esc(p.km) + '</span>' : ''); }
+  function nameHtml(p) { return '<b>' + esc((p.dr === false || (ev && ev.own) ? '' : 'Dr. ') + (p.en || '')) + '</b>' + (p.km ? '<span class="km">' + esc(p.km) + '</span>' : ''); } // an organiser's guests are not all doctors
 
   function search(input, outEl, msgEl, btn, onPick) {
     var q = input.value.trim();
@@ -128,7 +131,7 @@
     show($('swmsg'), 'info', null);
     who = { walk: { en: en, km: km, phone: $('wph').value.trim() } }; fix = null; enterStep2();
   };
-  $('change').onclick = function () { goReq++; who = null; fix = null; $('go').disabled = false; $('loc').hidden = true; show($('s2msg'), 'info', null); step('s1'); };
+  $('change').onclick = function () { goReq++; who = null; fix = null; $('go').disabled = false; $('loc').hidden = true; show($('s2msg'), 'info', null); step(ev.own ? 'sw' : 's1'); };
 
   /* ---- the participant's map: the hall circle, and where they are ---- */
   var MAP = null, mapAsked = false;
@@ -207,7 +210,7 @@
     h += '<button type="button" class="btn-sec" id="again" style="width:100%;margin-top:12px">Check in another person<small>ចុះឈ្មោះអ្នកផ្សេងទៀត</small></button>';
     $('s3').innerHTML = h; step('s3');
     if ($('toCert')) $('toCert').onclick = function () { tab('cert'); getCert(p); };
-    $('again').onclick = function () { who = null; fix = null; $('q').value = ''; $('matches').innerHTML = ''; $('loc').hidden = true; show($('s1msg'), 'info', null); step('s1'); };
+    $('again').onclick = function () { who = null; fix = null; $('q').value = ''; $('matches').innerHTML = ''; $('wen').value = ''; $('wkm').value = ''; $('wph').value = ''; $('loc').hidden = true; show($('s1msg'), 'info', null); step(ev.own ? 'sw' : 's1'); };
   }
 
   /* ---------- certificate ---------- */

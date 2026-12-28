@@ -79,7 +79,7 @@
 <div id="app" class="wrap wide" hidden>
   <div class="top"><h1>Conference admin</h1><div class="bar2" style="margin:0"><span class="mini" id="who"></span><button type="button" class="btn-sec small" id="sheet">Open Google Sheet</button><button type="button" class="btn-sec small" id="out">Log out</button></div></div>
   <div class="navtabs" id="nav">
-    <button data-t="events" class="on">Sessions · វគ្គ</button><button data-t="stage">Stage screen · អេក្រង់</button><button data-t="att">Attendance · វត្តមាន</button><button data-t="program">Program · កម្មវិធី</button><button data-t="badges">Badges &amp; staff · ប័ណ្ណ</button><button data-t="certs">Certificates · វិញ្ញាបនបត្រ</button><button data-t="people">People · បញ្ជីឈ្មោះ</button><button data-t="help">Help · ជំនួយ</button>
+    <button data-t="events" class="on">Sessions · វគ្គ</button><button data-t="stage">Stage screen · អេក្រង់</button><button data-t="att">Attendance · វត្តមាន</button><button data-t="program">Program · កម្មវិធី</button><button data-t="badges">Badges &amp; staff · ប័ណ្ណ</button><button data-t="certs">Certificates · វិញ្ញាបនបត្រ</button><button data-t="people">People · បញ្ជីឈ្មោះ</button><button data-t="orgs">Organisers · អ្នករៀបចំ</button><button data-t="help">Help · ជំនួយ</button>
   </div>
 
   <section id="p-events" class="card">
@@ -130,6 +130,18 @@
     <h2>E-certificate maker<span class="km">បង្កើតវិញ្ញាបនបត្រអេឡិចត្រូនិក</span></h2>
     <div class="hint">Make certificates for any conference from a list of names. Nothing is uploaded: they are drawn in this browser and saved to this computer.<span class="km">បង្កើតវិញ្ញាបនបត្រពីបញ្ជីឈ្មោះ។ រក្សាទុកតែលើកុំព្យូទ័រនេះ។</span></div>
     <div id="cmBox"></div>
+  </section>
+
+  <section id="p-orgs" class="card" hidden>
+    <h2>Organisers (paid events)<span class="km">អ្នករៀបចំ (ព្រឹត្តិការណ៍បង់ប្រាក់)</span></h2>
+    <div class="hint">One payment gives one event. The organiser runs it from <b>Account</b>: name, date, place and distance, code, who came. You can change everything. Their events are not on your public list and give no CPA certificate or points.<span class="km">បង់ម្តង បានព្រឹត្តិការណ៍មួយ។ អ្នកអាចកែបានទាំងអស់។</span></div>
+    <div class="bar2"><label for="oPrice" style="margin:0">Price per event (US$)</label><input type="text" id="oPrice" inputmode="decimal" style="min-width:90px;width:100px"><button type="button" class="btn-sec small" id="oPriceSave">Save price</button><span class="mini" id="oSum"></span></div>
+    <div class="bar2"><button type="button" class="btn-main small" id="oAdd" style="margin:0 !important">+ New organiser</button><button type="button" class="btn-sec small" id="oRef">Refresh</button></div>
+    <div id="oMsg"></div>
+    <div id="oList"></div>
+    <h3 class="step">Payment bot<span class="km">Bot ទទួលប្រាក់</span></h3>
+    <div class="hint">The Telegram bot runs on your computer (<b>Start Payment Bot.bat</b>). It needs the bot key once: show it here and press Copy while the “Paste Tokens” window is open. The key can only sell events; it cannot open this page.</div>
+    <div id="oBot"></div>
   </section>
 
   <section id="p-people" class="card" hidden>

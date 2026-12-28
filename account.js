@@ -1,4 +1,4 @@
-/* My account: sign in with the user name and password the admin made, see your sessions, get your certificates. */
+/* My account: attendees see their sessions and certificates; organisers (organiser.js) run the events they bought. */
 (function () {
   'use strict';
   const $ = id => document.getElementById(id), esc = CPA.esc, bi = CPA.bi;
@@ -21,16 +21,32 @@
     drawfail: ['The certificate could not be drawn on this phone. Try Chrome or Safari.', 'មិនអាចគូរវិញ្ញាបនបត្រលើទូរស័ព្ទនេះបានទេ។ សូមសាកល្បង Chrome ឬ Safari។'],
     net: ['No connection. Check your internet and try again.', 'គ្មានអ៊ីនធឺណិត។ សូមពិនិត្យ ហើយព្យាយាមម្តងទៀត។'],
     noapi: ['Sign-in is not set up yet.', 'ការចូលគណនីមិនទាន់រួចរាល់ទេ។'],
+    device: ['This account is already used on another phone. Ask the admin to move it to this one.', 'គណនីនេះកំពុងប្រើលើទូរស័ព្ទផ្សេងហើយ។ សូមសួរអ្នកគ្រប់គ្រងឲ្យប្តូរមកទូរស័ព្ទនេះ។'],
+    title: ['Type the event name.', 'សូមវាយឈ្មោះព្រឹត្តិការណ៍។'],
+    date: ['Choose the date.', 'សូមជ្រើសថ្ងៃ។'],
+    past: ['That day has passed. Choose today or later.', 'ថ្ងៃនោះកន្លងផុតហើយ។ សូមជ្រើសថ្ងៃនេះ ឬក្រោយ។'],
+    dated: ['People have already checked in, so the date cannot change.', 'មានអ្នកចុះឈ្មោះហើយ ដូច្នេះមិនអាចប្តូរថ្ងៃបានទេ។'],
+    time: ['The closing time must be after the opening time.', 'ម៉ោងបិទត្រូវនៅក្រោយម៉ោងបើក។'],
+    code: ['The fixed code needs 3 to 12 letters or digits.', 'លេខកូដថេរត្រូវមាន ៣ ដល់ ១២ តួ។'],
+    eventsaved: ['Saved.', 'បានរក្សាទុក។'],
     bad: ['Something went wrong. Please try again.', 'មានបញ្ហា។ សូមព្យាយាមម្តងទៀត។']
   };
   const say = (el, kind, key) => { const m = key && (MSG[key] || MSG.bad); el.innerHTML = m ? '<div class="msg ' + kind + '">' + bi(m[0], m[1]) + '</div>' : ''; };
   let token = CPA.store('cpa_session') || '', me = null;
 
   function view(which) { $('loading').hidden = which !== 'loading'; $('login').hidden = which !== 'login'; $('mine').hidden = which !== 'mine'; }
-  function forget() { $('placeCard').hidden = true; pl = null; token = ''; me = null; CPA.store('cpa_session', ''); CPA.store('cpa_user', ''); $('cOut').hidden = true; $('cOut').innerHTML = ''; say($('cmsg'), '', null); say($('pmsg'), '', null); }
+  function forget() { CPAOrg.hide(); $('placeCard').hidden = true; pl = null; token = ''; me = null; CPA.store('cpa_session', ''); CPA.store('cpa_user', ''); $('cOut').hidden = true; $('cOut').innerHTML = ''; say($('cmsg'), '', null); say($('pmsg'), '', null); }
 
   function render(r) {
     me = r;
+    const org = r.role === 'organiser';
+    $('attCard').hidden = org; $('daysCard').hidden = org;
+    if (org) { // an organiser: their own events, nothing of the attendee pages
+      CPA.store('cpa_user', ''); $('placeCard').hidden = true; $('puser').value = r.user; view('mine');
+      CPAOrg.show(r, { token: () => token, say, gone: () => { forget(); view('login'); say($('lmsg'), 'err', 'auth'); } });
+      return;
+    }
+    CPAOrg.hide();
     // the check-in page reads this to fill in the name; it holds no password
     CPA.store('cpa_user', JSON.stringify(r.person));
     $('name').innerHTML = '<b>' + esc((r.person.dr === false ? '' : 'Dr. ') + r.person.en) + '</b><span class="km">' + esc(r.person.km) + '</span><span class="km">' + esc(r.user) + ' · ID ' + esc(r.person.id) + '</span>';
@@ -137,5 +153,6 @@
 
   $('signout').onclick = () => { forget(); $('user').value = ''; $('pass').value = ''; say($('lmsg'), '', null); view('login'); };
 
+  if (window.CPA_BOT) { $('botLink').href = window.CPA_BOT; $('botHint').hidden = false; }
   load();
 })();

@@ -9,6 +9,7 @@
   const ERR = { key: 'Wrong admin key.', locked: 'Too many wrong tries. Wait 10 minutes.', noapi: 'The backend link is missing in config.js.', net: 'No connection to the backend. Check the internet and the link in config.js.',
     id: 'The ID must be 2–20 letters, digits or dashes (a–z, 0–9, -).', date: 'Please choose the date.', place: 'The latitude/longitude are not valid.', nologin: 'Make a login for this person first.', hascheckins: 'This session already has check-ins, so it cannot be deleted. Set its mode to “off” instead.',
     already: 'This person is already checked in for this session.', none: 'Not found.', empty: 'Nothing to import.', bad: 'Something went wrong.', slow: 'Too many requests. Wait a minute.', blocked: 'This person is blocked. Unblock them in the People tab first.',
+    price: 'Type a price above 0.',
     user: 'User name: 3–30 characters, using a–z, 0–9, dot, dash or _ (no spaces).', taken: 'That user name is already used by someone else.', short: 'The password needs at least 6 characters.' };
   const err = r => ERR[r && r.error] || ('Error: ' + ((r && (r.error || r.detail)) || 'unknown'));
   const note = (el, kind, html) => { el.innerHTML = html ? '<div class="msg ' + kind + '">' + html + '</div>' : ''; };
@@ -33,13 +34,14 @@
   /* ---------------- tabs ---------------- */
   function tab(t) {
     document.querySelectorAll('#nav button').forEach(b => b.className = b.getAttribute('data-t') === t ? 'on' : '');
-    ['events', 'stage', 'att', 'program', 'badges', 'certs', 'people', 'help'].forEach(n => $('p-' + n).hidden = n !== t);
+    ['events', 'stage', 'att', 'program', 'badges', 'certs', 'people', 'orgs', 'help'].forEach(n => $('p-' + n).hidden = n !== t);
     clearInterval(attT); attT = null;
     if (t === 'program') loadProgram();
     if (t === 'badges') loadBadges();
     if (t === 'certs') CPACertMaker.open({ A, err, events: () => EVS, wording: Object.assign({}, WORDING, dateLines('2026-12-19')) });
     if (t === 'att') { loadAtt(); attT = setInterval(() => { if (!document.hidden && !$('p-att').hidden) loadAtt(true); }, 15000); }
     if (t === 'people') loadPeople();
+    if (t === 'orgs') loadOrgs();
     if (t === 'stage') renderStageInfo();
   }
   document.querySelectorAll('#nav button').forEach(b => b.onclick = () => tab(b.getAttribute('data-t')));
@@ -65,12 +67,13 @@
   const stateChip = s => '<span class="chip ' + esc(s) + '">' + esc({ open: 'Open now', soon: 'Not open yet', closed: 'Closed' }[s] || s) + '</span>';
   const linkFor = id => new URL('checkin.html?e=' + encodeURIComponent(id), location.href).href;
 
+  const own = () => EVS.filter(e => !e.owner); // the association's sessions (organisers' paid events are kept apart)
   function loadEvents() {
     return A('admin-events').then(r => {
       if (!r || !r.ok) { note($('evlist'), 'err', esc(err(r))); return; }
       EVS = (r.events || []).slice().sort((a, b) => (a.date + a.start) < (b.date + b.start) ? -1 : 1); serverNow = r.now || serverNow;
       $('who').textContent = serverNow ? 'Server time ' + CPA.hm(serverNow) + ' (Phnom Penh)' : '';
-      if (!cur || !EVS.some(e => e.id === cur)) { const o = EVS.filter(e => e.state === 'open')[0] || EVS[EVS.length - 1]; cur = o ? o.id : ''; }
+      if (!cur || !EVS.some(e => e.id === cur)) { const m = own(), o = m.filter(e => e.state === 'open')[0] || m[m.length - 1] || EVS[0]; cur = o ? o.id : ''; }
       const opts = EVS.map(e => '<option value="' + esc(e.id) + '"' + (e.id === cur ? ' selected' : '') + '>' + esc(e.titleEn || e.id) + ' · ' + esc(e.date) + '</option>').join('');
       $('stSel').innerHTML = opts; $('atSel').innerHTML = opts;
       renderEvents();
@@ -81,7 +84,7 @@
     if (!EVS.length) { $('evlist').innerHTML = '<div class="msg info">No sessions yet. Press “+ New session” to make the first one (for example Day 2).</div>'; return; }
     $('evlist').innerHTML = EVS.map(e => {
       const place = e.lat && e.lng && +e.radius > 0 ? e.lat + ', ' + e.lng + ' · ' + e.radius + ' m' : '<b style="color:var(--red)">no place set — location rule OFF</b>';
-      return '<div class="evcard" data-id="' + esc(e.id) + '"><div class="bar2" style="margin:0"><h3>' + esc(e.titleEn || e.id) + '</h3>' + stateChip(e.state) + '</div>' +
+      return '<div class="evcard" data-id="' + esc(e.id) + '"><div class="bar2" style="margin:0"><h3>' + esc(e.titleEn || e.titleKm || e.id) + '</h3>' + stateChip(e.state) + (e.owner ? '<span class="chip soon">Organiser: ' + esc(e.owner) + '</span>' : '') + '</div>' +
         (e.titleKm ? '<div class="sub">' + esc(e.titleKm) + '</div>' : '') +
         '<div class="sub">' + esc(CPA.niceDate(e.date)) + ' · ' + esc(e.start) + '–' + esc(e.end) + (e.mode !== 'auto' ? ' · mode: <b>' + esc(e.mode) + '</b>' : '') + '</div>' +
         '<div class="sub">Place: ' + place + ' · code: ' + esc(e.codeMode === 'rotating' ? 'rotating (' + e.rotateMin + ' min)' : e.codeMode === 'fixed' ? 'fixed' : 'none') + ' · points: ' + esc(e.points || '0') + ' · certificate: ' + (e.cert === '1' ? 'yes' : 'no') + '</div>' +
@@ -102,7 +105,7 @@
   $('newEv').onclick = () => form(null, false);
 
   function blank() {
-    const last = EVS[EVS.length - 1];
+    const mine = own(), last = mine[mine.length - 1];
     let d = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
     if (last && last.date) d = new Date(Date.parse(last.date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); // the day after the last session
     const e = Object.assign({ id: '', titleEn: '', titleKm: '', date: d, start: '07:00', end: '17:00', mode: 'auto', lat: '', lng: '', radius: '100', codeMode: 'rotating', fixedCode: '', rotateMin: '5', points: '', cert: '1', walkins: 'approve', note: '' }, WORDING, dateLines(d));
@@ -110,7 +113,7 @@
     if (last) {
       ['lat', 'lng', 'radius', 'codeMode', 'rotateMin', 'cert', 'walkins', 'start', 'end'].forEach(k => e[k] = last[k]);
       ['body1Km', 'themeKm', 'body1En', 'themeEn'].forEach(k => { if (last[k]) e[k] = last[k]; });
-      e.id = 'day' + (EVS.length + 1); e.titleEn = '8th Conference · Day ' + (EVS.length + 1); e.titleKm = 'សន្និសីទលើកទី៨ ថ្ងៃទី' + kd(EVS.length + 1);
+      e.id = 'day' + (mine.length + 1); e.titleEn = '8th Conference · Day ' + (mine.length + 1); e.titleKm = 'សន្និសីទលើកទី៨ ថ្ងៃទី' + kd(mine.length + 1);
     }
     return e;
   }
@@ -118,7 +121,7 @@
   function form(e, dup) {
     if (MAP) { MAP.remove(); MAP = null; }
     const isNew = !e || dup, v = isNew ? Object.assign(blank(), dup ? e : {}) : e;
-    if (dup) { const n = EVS.length + 1; v.id = 'day' + n; v.titleEn = (e.titleEn || '').replace(/\d+\s*$/, '') + n; v.titleKm = (e.titleKm || '').replace(/[\u17E0-\u17E9\d]+\s*$/, '') + kd(n); v.state = ''; const dt = new Date(Date.parse(e.date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); v.date = dt; Object.assign(v, dateLines(dt)); v.date1Km = ''; v.note = ''; }
+    if (dup) { const n = own().length + 1; v.id = 'day' + n; v.titleEn = (e.titleEn || '').replace(/\d+\s*$/, '') + n; v.titleKm = (e.titleKm || '').replace(/[\u17E0-\u17E9\d]+\s*$/, '') + kd(n); v.state = ''; const dt = new Date(Date.parse(e.date + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10); v.date = dt; Object.assign(v, dateLines(dt)); v.date1Km = ''; v.note = ''; }
     const f = (k, label, type, extra) => '<div><label for="f_' + k + '">' + label + '</label><input type="' + (type || 'text') + '" id="f_' + k + '" value="' + esc(sameChars(v[k])) + '" ' + (extra || '') + '></div>';
     const sel = (k, label, opts) => '<div><label for="f_' + k + '">' + label + '</label><select id="f_' + k + '">' + opts.map(o => '<option value="' + o[0] + '"' + (String(v[k]) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
     $('evlist').hidden = true; $('newEv').hidden = true; const fm = $('evform'); fm.hidden = false;
@@ -361,6 +364,7 @@
       field('al_pass', p.user ? 'New password (leave empty to keep the old one)' : 'Password (leave empty and one is made for you)', '', 'autocapitalize="none" spellcheck="false" autocomplete="off"') +
       '<label class="showkey"><input type="checkbox" id="al_place"' + (p.place ? ' checked' : '') + '> Can set the check-in map (place and distance)</label>' +
       '<div id="al_msg"></div><div class="bar2"><button type="button" class="btn-main" id="al_ok" style="margin:0;width:auto">' + (p.user ? 'Save' : 'Create login') + '</button>' +
+      (p.bound ? '<button type="button" class="btn-sec" id="al_dev">Move to a new phone</button>' : '') +
       (p.user ? '<button type="button" class="btn-sec" id="al_reset">Make a new password</button><button type="button" class="btn-warn" id="al_del">Remove login</button>' : '') +
       '<button type="button" class="btn-sec" id="al_no">Close</button></div>');
     $('al_no').onclick = () => d.remove();
@@ -382,6 +386,7 @@
       });
     };
     $('al_ok').onclick = () => save(false);
+    if (p.bound) $('al_dev').onclick = () => { if (!armed($('al_dev'), 'Move to a new phone')) return; A('admin-account-device', { id }).then(r => { if (r && r.ok) { $('al_dev').hidden = true; note($('al_msg'), 'ok', 'Done. The next phone that signs in keeps this account.'); loadPeople(); } else note($('al_msg'), 'err', esc(err(r))); }); };
     if (p.user) {
       $('al_reset').onclick = () => { if (armed($('al_reset'), 'Make a new password')) { $('al_reset').textContent = 'Make a new password'; save(true); } };
       $('al_del').onclick = () => { if (armed($('al_del'), 'Remove login')) A('admin-account-delete', { id }).then(r => { if (r && r.ok) { d.remove(); loadPeople(); } else note($('al_msg'), 'err', esc(err(r))); }); };
@@ -471,13 +476,13 @@
   function loadProgram() {
     return A('admin-program').then(r => {
       if (!r || !r.ok) { note($('prMsg'), 'err', esc(err(r))); return; }
-      PRG = { items: r.items, speakers: r.speakers }; if (!prDay || !EVS.some(e => e.id === prDay)) prDay = cur || (EVS[0] || {}).id || '';
+      PRG = { items: r.items, speakers: r.speakers }; if (!prDay || !own().some(e => e.id === prDay)) prDay = own().some(e => e.id === cur) ? cur : (own()[0] || {}).id || '';
       $('prLink').textContent = programUrl(); renderProgram();
     });
   }
   const spkName = id => { const s = (PRG.speakers.filter(x => x.id === id)[0]); return s ? (s.nameEn || s.nameKm) : ''; };
   function renderProgram() {
-    $('prDay').innerHTML = EVS.map(e => '<option value="' + esc(e.id) + '"' + (e.id === prDay ? ' selected' : '') + '>' + esc(e.titleEn || e.id) + ' · ' + esc(e.date) + '</option>').join('');
+    $('prDay').innerHTML = own().map(e => '<option value="' + esc(e.id) + '"' + (e.id === prDay ? ' selected' : '') + '>' + esc(e.titleEn || e.id) + ' · ' + esc(e.date) + '</option>').join('');
     const items = PRG.items.filter(i => i.event === prDay).sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
     $('prBody').innerHTML = items.map(i => '<tr data-id="' + esc(i.id) + '"><td style="white-space:nowrap">' + esc(i.start) + (i.end ? '–' + esc(i.end) : '') + '<div class="mini">' + esc(i.type) + '</div></td><td><b>' + esc(i.titleEn || i.titleKm) + '</b>' + (i.titleEn && i.titleKm ? '<div class="mini">' + esc(i.titleKm) + '</div>' : '') + '</td><td>' + esc(i.roomEn || i.roomKm) + '</td><td>' + esc(i.speakers.split(',').filter(Boolean).map(spkName).join(', ')) + '</td><td style="white-space:nowrap"><button type="button" class="btn-sec small" data-a="edit">Edit</button> <button type="button" class="btn-warn small" data-a="del">Delete</button></td></tr>').join('') || '<tr><td colspan="5" class="mini">No program for this day yet. Press “+ Add talk / break”.</td></tr>';
     $('spBody').innerHTML = PRG.speakers.slice().sort((a, b) => (a.nameEn || a.nameKm) < (b.nameEn || b.nameKm) ? -1 : 1).map(s => '<tr data-id="' + esc(s.id) + '"><td><b>' + esc(s.nameEn || s.nameKm) + '</b>' + (s.nameEn && s.nameKm ? '<div class="mini">' + esc(s.nameKm) + '</div>' : '') + '</td><td>' + esc(s.roleEn || s.roleKm) + '</td><td>' + PRG.items.filter(i => (',' + i.speakers + ',').includes(',' + s.id + ',')).length + '</td><td style="white-space:nowrap"><button type="button" class="btn-sec small" data-a="edit">Edit</button> <button type="button" class="btn-warn small" data-a="del">Delete</button></td></tr>').join('') || '<tr><td colspan="4" class="mini">No speakers yet.</td></tr>';
@@ -499,7 +504,7 @@
   const area = (id, label, val) => '<label for="' + id + '">' + label + '</label><textarea class="t" id="' + id + '">' + esc(sameChars(val)) + '</textarea>';
   function itemDialog(it) {
     const v = it || { id: '', event: prDay, start: '', end: '', type: 'talk', titleEn: '', titleKm: '', roomEn: '', roomKm: '', speakers: '', descEn: '', descKm: '' }, picked = (',' + v.speakers + ',');
-    const d = modal('<h2>' + (it ? 'Edit' : 'Add') + ' talk / break</h2><div class="row"><div><label for="i_ev">Day</label><select id="i_ev">' + EVS.map(e => '<option value="' + esc(e.id) + '"' + (e.id === v.event ? ' selected' : '') + '>' + esc(e.titleEn || e.id) + ' · ' + esc(e.date) + '</option>').join('') + '</select></div>' +
+    const d = modal('<h2>' + (it ? 'Edit' : 'Add') + ' talk / break</h2><div class="row"><div><label for="i_ev">Day</label><select id="i_ev">' + own().map(e => '<option value="' + esc(e.id) + '"' + (e.id === v.event ? ' selected' : '') + '>' + esc(e.titleEn || e.id) + ' · ' + esc(e.date) + '</option>').join('') + '</select></div>' +
       '<div><label for="i_ty">Type</label><select id="i_ty">' + PTYPES.map(t => '<option value="' + t[0] + '"' + (v.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>').join('') + '</select></div>' +
       '<div><label for="i_st">Starts</label><input type="time" id="i_st" value="' + esc(v.start) + '"></div><div><label for="i_en">Ends</label><input type="time" id="i_en" value="' + esc(v.end) + '"></div></div>' +
       field('i_te', 'Title (English)', v.titleEn) + field('i_tk', 'Title (Khmer)', v.titleKm) + '<div class="row">' + '<div>' + field('i_re', 'Room (English)', v.roomEn) + '</div><div>' + field('i_rk', 'Room (Khmer)', v.roomKm) + '</div></div>' +
@@ -558,6 +563,65 @@
   }
   $('bPrint').onclick = () => printBadges(badgeList());
   $('bOne').onclick = () => printBadges(badgeList().slice(0, 1));
+
+  /* ---------------- organisers (paid events) ---------------- */
+  let ORGS = null, botKey = '';
+  function loadOrgs() {
+    return A('admin-orgs').then(r => {
+      if (!r || !r.ok) { note($('oMsg'), 'err', esc(err(r))); return; }
+      ORGS = r; if (document.activeElement !== $('oPrice')) $('oPrice').value = r.price;
+      $('oSum').innerHTML = r.orgs.length + ' organiser(s) · collected <b>$' + esc(r.total) + '</b>';
+      renderOrgs(); renderBot();
+    });
+  }
+  function renderOrgs() {
+    $('oList').innerHTML = ORGS.orgs.slice().reverse().map(o => '<div class="evcard" data-u="' + esc(o.user) + '"><div class="bar2" style="margin:0"><h3>' + esc(o.name) + '</h3>' + (o.off ? '<span class="chip rejected">Blocked</span>' : '') + '</div>' +
+      '<div class="sub">User name: <code>' + esc(o.user) + '</code>' + (o.contact ? ' · ' + esc(o.contact) : '') + ' · paid <b>$' + esc(o.paid) + '</b> · ' + (o.bound ? 'locked to one phone' : 'not signed in yet') + '</div>' +
+      o.events.map(e => '<div class="sub" data-e="' + esc(e.id) + '" style="margin-top:6px">• <b>' + esc(e.titleEn || e.titleKm || e.id) + '</b> · ' + (e.date ? esc(CPA.niceDate(e.date)) : 'no date yet') + ' · ' + esc(e.count) + ' checked in <button type="button" class="btn-sec small" data-a="ev">Edit event</button></div>').join('') +
+      '<div class="acts"><button type="button" class="btn-sec" data-a="more">+ Another event</button><button type="button" class="btn-sec" data-a="pass">New password</button>' + (o.bound ? '<button type="button" class="btn-sec" data-a="device">Move to a new phone</button>' : '') +
+      '<button type="button" class="' + (o.off ? 'btn-ok' : 'btn-sec') + '" data-a="block">' + (o.off ? 'Unblock' : 'Block') + '</button><button type="button" class="btn-warn" data-a="del">Remove</button></div></div>').join('') || '<div class="mini">No organisers yet. They appear here when someone pays through the bot, or add one with the button above.</div>';
+  }
+  function credsHtml(name, user, pass) {
+    return '<div class="msg ok">Give these to ' + esc(name) + '. The password is shown <b>only now</b>.<br>User name: <b>' + esc(user) + '</b><br>Password: <b style="font-family:monospace;font-size:18px">' + esc(pass) + '</b></div><button type="button" class="btn-sec small" id="oCopy">Copy both</button>';
+  }
+  function wireCreds(user, pass) { $('oCopy').onclick = () => copyText('CPA Conference\n' + signInUrl() + '\nUser name: ' + user + '\nPassword: ' + pass, $('oCopy')); }
+  $('oList').onclick = ev => {
+    const b = ev.target.closest('button[data-a]'); if (!b) return;
+    const u = b.closest('[data-u]').getAttribute('data-u'), o = ORGS.orgs.filter(x => x.user === u)[0], a = b.getAttribute('data-a');
+    note($('oMsg'), 'info', null);
+    if (a === 'ev') { const id = b.closest('[data-e]').getAttribute('data-e'); return loadEvents().then(() => { tab('events'); form(EVS.filter(x => x.id === id)[0], false); }); }
+    if (a === 'more') return orgEventDialog(o);
+    const send = (action, body, done) => { b.disabled = true; A(action, Object.assign({ user: u }, body)).then(r => { if (r && r.ok) return done(r); b.disabled = false; note($('oMsg'), 'err', esc(err(r))); }); };
+    if (a === 'pass') { if (!armed(b, 'New password')) return; return send('admin-org-password', {}, r => { b.disabled = false; b.textContent = 'New password'; $('oMsg').innerHTML = credsHtml(o.name, u, r.pass); wireCreds(u, r.pass); $('oMsg').scrollIntoView({ block: 'nearest' }); }); }
+    if (a === 'device') { if (!armed(b, 'Move to a new phone')) return; return send('admin-org-device', {}, () => loadOrgs().then(() => note($('oMsg'), 'ok', 'Done. The next phone that signs in as ' + esc(u) + ' keeps the account.'))); }
+    if (a === 'block') { if (!o.off && !armed(b, 'Block')) return; return send('admin-org-block', { on: !o.off }, loadOrgs); }
+    if (a === 'del') { if (!armed(b, 'Remove')) return; return send('admin-org-delete', {}, () => loadOrgs().then(loadEvents)); }
+  };
+  function orgEventDialog(o) {
+    const d = modal('<h2>Another event for ' + esc(o.name) + '</h2>' + field('oe_amt', 'Money received (US$, 0 = free)', ORGS.price, 'inputmode="decimal"') + '<div id="oe_msg"></div><div class="bar2"><button type="button" class="btn-main" id="oe_ok" style="margin:0;width:auto">Add the event</button><button type="button" class="btn-sec" id="oe_no">Cancel</button></div>');
+    $('oe_no').onclick = () => d.remove();
+    $('oe_ok').onclick = () => { $('oe_ok').disabled = true; A('admin-org-event', { user: o.user, amount: $('oe_amt').value }).then(r => { if (r && r.ok) { d.remove(); loadOrgs(); loadEvents(); } else { $('oe_ok').disabled = false; note($('oe_msg'), 'err', esc(err(r))); } }); };
+  }
+  $('oAdd').onclick = () => {
+    if (!ORGS) return;
+    const d = modal('<h2>New organiser</h2>' + field('on_name', 'Name', '') + field('on_contact', 'Phone or Telegram (optional)', '') + field('on_amt', 'Money received (US$, 0 = free)', ORGS.price, 'inputmode="decimal"') +
+      '<div id="on_msg"></div><div class="bar2"><button type="button" class="btn-main" id="on_ok" style="margin:0;width:auto">Create</button><button type="button" class="btn-sec" id="on_no">Close</button></div>');
+    $('on_no').onclick = () => d.remove();
+    $('on_ok').onclick = () => { $('on_ok').disabled = true; A('admin-org-add', { name: $('on_name').value, contact: $('on_contact').value, amount: $('on_amt').value }).then(r => {
+      if (!r || !r.ok) { $('on_ok').disabled = false; return note($('on_msg'), 'err', esc(err(r))); }
+      $('on_msg').innerHTML = credsHtml($('on_name').value, r.user, r.pass); wireCreds(r.user, r.pass); $('on_ok').hidden = true; loadOrgs(); loadEvents(); }); };
+  };
+  $('oRef').onclick = () => loadOrgs();
+  $('oPriceSave').onclick = () => { $('oPriceSave').disabled = true; A('admin-price', { price: $('oPrice').value }).then(r => { $('oPriceSave').disabled = false; if (r && r.ok) { loadOrgs(); note($('oMsg'), 'ok', 'Price saved: $' + esc(r.price) + ' per event. The bot uses it for the next QR.'); } else note($('oMsg'), 'err', esc(err(r))); }); };
+  function renderBot() {
+    $('oBot').innerHTML = '<div class="bar2"><button type="button" class="btn-main small" id="obShow" style="margin:0 !important">' + (botKey ? 'Hide bot key' : 'Show bot key') + '</button>' +
+      (botKey ? '<code style="word-break:break-all">' + esc(botKey) + '</code><button type="button" class="btn-sec small" id="obCopy">Copy</button><button type="button" class="btn-warn small" id="obNew">New key</button>' : '') + '</div>';
+    $('obShow').onclick = () => { if (botKey) { botKey = ''; return renderBot(); } A('admin-bot-key').then(r => { if (r && r.ok) { botKey = r.key; renderBot(); } else note($('oMsg'), 'err', esc(err(r))); }); };
+    if (botKey) {
+      $('obCopy').onclick = () => copyText(botKey, $('obCopy'));
+      $('obNew').onclick = () => { if (!armed($('obNew'), 'New key')) return; A('admin-bot-key', { renew: true }).then(r => { if (r && r.ok) { botKey = r.key; renderBot(); note($('oMsg'), 'warn', 'New key made. Copy it into the bot again: the old one has stopped.'); } }); };
+    }
+  }
 
   boot();
 })();

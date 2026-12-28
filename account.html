@@ -38,17 +38,19 @@
       <button type="submit" class="btn-main" id="signin">Sign in<small>ចូលគណនី</small></button>
     </form>
     <div id="lmsg"></div>
-    <div class="hint">The organisers give you the user name and password.<span class="km">អ្នករៀបចំជាអ្នកផ្តល់ឈ្មោះគណនី និងពាក្យសម្ងាត់ដល់អ្នក។</span></div>
+    <div class="hint">Use the user name and password from the organisers, or from the Telegram bot if you bought an event. An account works on one phone only.<span class="km">ប្រើឈ្មោះគណនី និងពាក្យសម្ងាត់ពីអ្នករៀបចំ ឬពី Telegram bot បើអ្នកបានទិញព្រឹត្តិការណ៍។ គណនីមួយប្រើបានតែលើទូរស័ព្ទមួយប៉ុណ្ណោះ។</span></div>
+    <div class="hint" id="botHint" hidden><a id="botLink" target="_blank" rel="noopener">Run your own event: buy it in Telegram</a><span class="km">ចង់ធ្វើព្រឹត្តិការណ៍ផ្ទាល់ខ្លួន? ទិញក្នុង Telegram</span></div>
   </section>
 
   <div id="mine" hidden>
-    <section class="card">
+    <section class="card" id="attCard">
       <div class="who"><div id="name"></div></div>
       <div class="btns">
         <a class="btn btn-main" href="checkin.html" style="margin-top:0">Check in<small>ចុះឈ្មោះចូលរួម</small></a>
         <button type="button" class="btn-sec" id="old">19 December certificate<small>វិញ្ញាបនបត្រ ១៩ ធ្នូ</small></button>
       </div>
     </section>
+    <div id="orgBox" hidden></div>
     <section class="card" id="placeCard" hidden>
       <h2>Check-in place<span class="km">ទីតាំងចុះឈ្មោះ</span></h2>
       <div class="hint">Stand in the hall, press “Use where I am”, choose the distance, then save.<span class="km">ឈរក្នុងសាល ចុច “ទីតាំងរបស់ខ្ញុំ” ជ្រើសចម្ងាយ រួចរក្សាទុក។</span></div>
@@ -62,7 +64,7 @@
       <button type="button" class="btn-main" id="plSave">Save place<small>រក្សាទុកទីតាំង</small></button>
       <div id="plMsg"></div>
     </section>
-    <section class="card">
+    <section class="card" id="daysCard">
       <h2>My sessions<span class="km">វគ្គរបស់ខ្ញុំ</span></h2>
       <div id="days"></div>
       <div id="cmsg"></div>
@@ -88,6 +90,8 @@
 <script src="app.js"></script>
 <script src="cert.js"></script>
 <script src="map.js"></script>
+<script src="qr.js"></script>
+<script src="organiser.js"></script>
 <script src="account.js"></script>
 <script src="pwa.js"></script>
 </body>
